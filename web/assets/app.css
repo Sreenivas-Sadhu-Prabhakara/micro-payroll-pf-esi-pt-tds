@@ -1,0 +1,106 @@
+/* Micro Payroll — the few components the shared kit does not carry: the verify
+   banner, the totals strip, the payslip card with its working, and the input
+   grid for a month. Everything is built from the kit's own tokens so light and
+   dark both work without a second set of colours. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: 1rem; }
+.panel h4.sub { margin: 20px 0 6px; font-size: .9rem; color: var(--ink-2); }
+.panel p.hint, .panel h2 + p.hint { font-size: .85rem; color: var(--ink-3); max-width: 76ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.statusline { font-size: .85rem; color: var(--ink-2); margin: 0; padding: 11px 0; }
+.src { font-size: .78rem; color: var(--ink-3); font-family: var(--mono); margin: 0 0 10px; max-width: 86ch; }
+.path { font-family: var(--mono); font-size: .78rem; word-break: break-all; }
+
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.btn:disabled:hover { filter: none; }
+.filebtn { cursor: pointer; display: inline-block; }
+
+/* the standing instruction to check the figures */
+.verify { font-size: .86rem; margin: 22px 0 0; padding: 12px 14px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 7%, var(--surface));
+  color: var(--ink-2); max-width: 94ch; }
+.verify strong { color: var(--ink); }
+.verify-chip { display: inline-block; font-family: var(--mono); font-size: .68rem; padding: 2px 7px;
+  border-radius: 5px; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  color: var(--warn); margin-left: 6px; white-space: nowrap; }
+
+.monthline { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: end; }
+.monthline .field { margin: 0; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 720px) { .row3, .monthline { grid-template-columns: 1fr; } }
+
+/* totals strip */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 16px; }
+.counts .c { flex: 1 1 128px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.28rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.lead { border-left: 3px solid var(--tool); }
+.counts .c.lead .n { color: var(--tool-text, var(--tool)); }
+.counts .c.cost { border-left: 3px solid var(--warn); }
+
+/* tables */
+.tablewrap { overflow-x: auto; }
+.breakdown th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3);
+  font-weight: 600; white-space: nowrap; }
+.breakdown td { vertical-align: top; }
+.breakdown.inputs input { padding: 7px 9px; font-size: .85rem; min-width: 96px;
+  font-family: var(--mono); text-align: right; }
+.breakdown.inputs td.num { padding: 4px; }
+.breakdown.staff td, .breakdown.ecr td { font-size: .85rem; }
+.breakdown.ecr td { font-family: var(--mono); font-size: .78rem; white-space: nowrap; }
+.breakdown .mono { font-family: var(--mono); font-size: .8rem; }
+.breakdown .who { font-weight: 600; }
+.breakdown .who small { display: block; font-weight: 400; color: var(--ink-3); font-size: .76rem; }
+.linkbtn { font: inherit; font-size: .8rem; background: none; border: 0; color: var(--accent);
+  cursor: pointer; padding: 2px 4px; }
+.linkbtn:hover { text-decoration: underline; }
+.linkbtn.danger { color: var(--bad); }
+
+.checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 4px; }
+.checks label { font-size: .86rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
+.checks input { width: auto; }
+
+/* warnings */
+.warnlist { margin: 0 0 16px; padding: 0; list-style: none; }
+.warnlist li { font-size: .85rem; color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 8px;
+  padding: 10px 13px; margin-bottom: 8px; max-width: 94ch; }
+
+/* a payslip */
+.slip { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2);
+  padding: 16px 18px; margin-bottom: 14px; }
+.slip > header { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+.slip h3 { margin: 0; font-size: 1rem; }
+.slip .ids { font-family: var(--mono); font-size: .74rem; color: var(--ink-3); }
+.slip .net { margin-left: auto; text-align: right; }
+.slip .net .n { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: var(--tool-text, var(--tool)); }
+.slip .net .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.slipcols { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 820px) { .slipcols { grid-template-columns: 1fr 1fr; } }
+.slip details { margin-top: 12px; font-size: .84rem; }
+.slip details summary { cursor: pointer; color: var(--ink-2); font-weight: 600; }
+.slip details p { color: var(--ink-3); max-width: 86ch; }
+.slip .notes { margin: 8px 0 0; padding-left: 18px; }
+.slip .notes li { font-size: .82rem; color: var(--ink-3); margin-bottom: 5px; }
+.slip .reason { font-size: .82rem; color: var(--ink-3); font-style: italic; }
+
+textarea { width: 100%; font-family: var(--mono); font-size: .8rem; padding: 12px;
+  border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--ink); line-height: 1.5; }
+textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-color: var(--tool); }
+
+/* the data-file chip in the top bar carries a whole path, which is wider than a
+   phone; the full path is in Establishment & data, so it truncates here */
+#data-file { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { #data-file { display: none; } }

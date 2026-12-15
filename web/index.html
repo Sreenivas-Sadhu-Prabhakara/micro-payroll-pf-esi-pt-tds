@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Micro Payroll — PF, ESI, PT, TDS · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Micro Payroll <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your payroll is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Statutory payroll · India</p>
+    <h1>Provident fund, state insurance, professional tax and tax at source for a shop with a few staff</h1>
+    <p class="lede">The arithmetic four statutes want every month, done once and shown with its working — payslips, the provident fund return file, and the figure to remit to each office. Every rate, wage ceiling, threshold and slab lives in a file you own and edit.</p>
+    <div class="who">
+      <span class="pill">Under twenty employees, one person doing the accounts</span>
+      <span class="pill reg">EPF Act 1952 · ESI Act 1948 · Art. 276 · IT Act s. 192</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="verify" id="verify-banner">
+    <strong>Check every figure before you pay.</strong>
+    The rates this tool was shipped with are in your rate file, each labelled with the instrument it came
+    from. Rates, wage ceilings and slabs change, and the only correct figure is the one in force for the
+    month you are paying. <span id="verify-words"></span>
+  </p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="month" aria-pressed="true">Run the month</button>
+    <button type="button" data-tab="payslips" aria-pressed="false">Payslips</button>
+    <button type="button" data-tab="remit" aria-pressed="false">Remittances &amp; returns</button>
+    <button type="button" data-tab="staff" aria-pressed="false">Staff</button>
+    <button type="button" data-tab="rates" aria-pressed="false">Rates &amp; thresholds</button>
+    <button type="button" data-tab="data" aria-pressed="false">Establishment &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── run the month ───────── -->
+  <section class="card panel" id="panel-month">
+    <div class="monthline">
+      <div class="field">
+        <label for="month">Payroll month <span class="hint">the month being paid</span></label>
+        <div class="inp"><input type="month" id="month"></div>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <p class="statusline" id="month-status"></p>
+      </div>
+    </div>
+
+    <div class="counts" id="totals"></div>
+
+    <div id="run-warnings"></div>
+
+    <h3 class="sub">This month's figures</h3>
+    <p class="hint">Days of loss of pay are unpaid absence; pay is pro-rated over the calendar days of the
+      month. A bonus, arrears and overtime are paid on top. How much of those counts as provident fund
+      wages is for you to say — overtime is outside basic wages under section 2(b) of the 1952 Act, arrears
+      of basic pay are inside it. A reimbursement is added to the net and to nothing else.</p>
+    <div class="tablewrap">
+      <table class="breakdown inputs" id="inputs-table">
+        <thead>
+          <tr>
+            <th>Employee</th><th class="num">LOP days</th><th class="num">Bonus</th><th class="num">Arrears</th>
+            <th class="num">Overtime</th><th class="num">Of which PF wages</th><th class="num">Reimbursed</th>
+            <th class="num">Other deductions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="inputs-empty" hidden>Nobody is on the payroll for this month. Add staff under
+      <strong>Staff</strong>, and check their dates of joining.</p>
+
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="save-inputs">Save these figures</button>
+      <button class="btn primary" type="button" id="post-month">Post the month</button>
+      <button class="btn ghost" type="button" id="unpost-month">Unpost</button>
+    </div>
+    <p class="note">Posting freezes the month: the payslips in it are the ones you issued and the
+      contributions in it are the ones you remitted, so a rate you change in October does not rewrite what
+      was paid in June. Months are posted in order, because every year-to-date figure — the tax projection,
+      the professional tax ceiling, the insurance contribution period — is a running total of the months
+      before it. Unposting a month also unposts every month after it, for the same reason.</p>
+  </section>
+
+  <!-- ───────── payslips ───────── -->
+  <section class="card panel" id="panel-payslips" hidden>
+    <h2>Payslips, with the working</h2>
+    <div id="payslips"></div>
+    <p class="empty" id="payslips-empty" hidden>No payslips for this month yet.</p>
+    <div id="skipped"></div>
+  </section>
+
+  <!-- ───────── remittances ───────── -->
+  <section class="card panel" id="panel-remit" hidden>
+    <h2>What has to be remitted for <span id="remit-month"></span></h2>
+    <div id="challan"></div>
+
+    <h3 class="sub">Provident fund return file</h3>
+    <p class="hint">The Electronic Challan-cum-Return input, one line per contributing member, fields
+      separated by <code>#~#</code> and amounts in whole rupees. This is the layout commonly called ECR 2.0.
+      The portal is the authority on its own file format and has changed it before: check the layout
+      against the portal's current specification before you upload.</p>
+    <div class="tablewrap">
+      <table class="breakdown ecr" id="ecr-table">
+        <thead><tr id="ecr-head"></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="ecr-empty" hidden>No member is contributing to the provident fund this month.</p>
+
+    <div class="btnrow">
+      <a class="btn primary" id="download-ecr" href="#" download>Download the return file</a>
+      <a class="btn ghost" id="download-csv" href="#" download>Download the payroll sheet</a>
+    </div>
+    <p class="note">This tool works out the amounts. It files nothing on your behalf, it is connected to no
+      portal, and it holds no due dates: each scheme sets its own date for remittance and its own interest
+      and damages for being late, and those change. Remit through the scheme's own portal.</p>
+  </section>
+
+  <!-- ───────── staff ───────── -->
+  <section class="card panel" id="panel-staff" hidden>
+    <h2>Staff</h2>
+    <div class="tablewrap">
+      <table class="breakdown staff" id="staff-table">
+        <thead>
+          <tr><th>Code</th><th>Name</th><th class="num">Monthly pay</th><th class="num">PF wages</th>
+            <th>PAN</th><th>UAN</th><th>Fund</th><th>Regime</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="staff-empty" hidden>Nobody on the register yet. Fill in the form below, or import a
+      spreadsheet under <strong>Establishment &amp; data</strong>.</p>
+
+    <h3 class="sub" id="staff-form-title">Add an employee</h3>
+    <div class="row3">
+      <div class="field">
+        <label for="e-code">Code <span class="hint">short and unique</span></label>
+        <div class="inp"><input type="text" id="e-code" maxlength="32" placeholder="E01"></div>
+      </div>
+      <div class="field">
+        <label for="e-name">Name</label>
+        <div class="inp"><input type="text" id="e-name" maxlength="200"></div>
+      </div>
+      <div class="field">
+        <label for="e-pan">PAN <span class="hint">shape is checked, nothing is verified</span></label>
+        <div class="inp"><input type="text" id="e-pan" maxlength="10" placeholder="ABCDE1234F"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="e-uan">UAN <span class="hint">12 digits; the return file is keyed on it</span></label>
+        <div class="inp"><input type="text" id="e-uan" maxlength="12" inputmode="numeric"></div>
+      </div>
+      <div class="field">
+        <label for="e-esic">Insurance number</label>
+        <div class="inp"><input type="text" id="e-esic" maxlength="17" inputmode="numeric"></div>
+      </div>
+      <div class="field">
+        <label for="e-joined">Joined on <span class="hint">pro-rates a part month</span></label>
+        <div class="inp"><input type="date" id="e-joined"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="e-left">Left on <span class="hint">leave blank if still here</span></label>
+        <div class="inp"><input type="date" id="e-left"></div>
+      </div>
+      <div class="field">
+        <label for="e-regime">Tax regime <span class="hint">blank uses the rate file's default</span></label>
+        <select id="e-regime"></select>
+      </div>
+      <div class="field">
+        <label for="e-pt">Professional tax schedule <span class="hint">blank uses the register's</span></label>
+        <select id="e-pt"></select>
+      </div>
+    </div>
+
+    <h4 class="sub">Monthly pay</h4>
+    <p class="hint">Provident fund is computed on basic wages, dearness allowance and retaining allowance —
+      section 2(b) of the 1952 Act leaves house rent allowance out. State insurance is computed on the whole
+      of the month's pay, because section 2(22) of the 1948 Act defines wages far more widely. So the split
+      below is not cosmetic: the same employee has two different wage figures in the same month.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="e-basic">Basic</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-basic" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-da">Dearness allowance</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-da" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-retaining">Retaining allowance</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-retaining" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="e-hra">House rent allowance</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-hra" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-other">Other allowances</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-other" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-vpf">Voluntary provident fund <span class="hint">per cent, employee only</span></label>
+        <div class="inp has-suf"><input type="text" id="e-vpf" inputmode="decimal"><span class="suf">%</span></div>
+      </div>
+    </div>
+
+    <h4 class="sub">Scheme membership</h4>
+    <div class="checks">
+      <label><input type="checkbox" id="e-epf"> In the provident fund</label>
+      <label><input type="checkbox" id="e-eps"> In the pension scheme</label>
+      <label><input type="checkbox" id="e-full"> Contribute on the whole wage, not the ceiling</label>
+      <label><input type="checkbox" id="e-disability"> Higher insurance wage limit applies</label>
+      <label><input type="checkbox" id="e-noesi"> Not coverable for state insurance</label>
+      <label><input type="checkbox" id="e-nopt"> Exempt from professional tax</label>
+    </div>
+
+    <h4 class="sub">What the employee has declared</h4>
+    <p class="hint">Section 192(2B) of the Income-tax Act, 1961 lets you take these into account when you
+      estimate the year's tax; rule 26C has the employee furnish them in Form 12BB. Nothing here is verified
+      by this tool or by you — it is a declaration, and the payslip says so. A regime that does not allow a
+      deduction ignores it, and the payslip says that too.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="e-80c">Section 80C <span class="hint">limited by the rate file</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80c" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-80ccd">Section 80CCD(1B)</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80ccd" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-80d">Section 80D</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80d" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="e-othervia">Other Chapter VI-A</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-othervia" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-hp">Loss from house property <span class="hint">housing loan interest</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-hp" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-otherinc">Other income declared</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-otherinc" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="e-prevsal">Previous employer's salary <span class="hint">section 192(2)</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-prevsal" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-prevtds">Previous employer's TDS</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-prevtds" inputmode="decimal"></div>
+      </div>
+      <div class="field">
+        <label for="e-nps">Employer's pension contribution <span class="hint">a month, section 80CCD(2)</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-nps" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="e-note">Note</label>
+      <div class="inp"><input type="text" id="e-note" maxlength="200"></div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="save-employee">Save the employee</button>
+      <button class="btn ghost" type="button" id="clear-employee">Clear the form</button>
+    </div>
+  </section>
+
+  <!-- ───────── rates ───────── -->
+  <section class="card panel" id="panel-rates" hidden>
+    <h2>Rates, wage ceilings, thresholds and slabs</h2>
+    <p class="hint">Not one of these is a constant in the programme. They are all in
+      <code id="config-path"></code>, which you can edit here or in any text editor. Each block names the
+      instrument its shipped figures came from. <strong>Check every one against the circular in force for
+      the month you are paying.</strong></p>
+
+    <h3 class="sub">Provident fund, pension and deposit-linked insurance</h3>
+    <p class="src" id="epf-source"></p>
+    <div class="row3">
+      <div class="field"><label for="c-epf-ee">Employee's rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-ee" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-epf-er">Employer's rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-er" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-epf-eps">Pension share of it <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-eps" inputmode="decimal"><span class="suf">%</span></div></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="c-epf-ceiling">Wage ceiling</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-ceiling" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-epf-pceiling">Pension wage ceiling</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-pceiling" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-epf-edli">Insurance scheme rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-edli" inputmode="decimal"><span class="suf">%</span></div></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="c-epf-admin">Administrative charge <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-admin" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-epf-adminmin">Minimum charge a month</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-adminmin" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-epf-round">Rounding</label><select id="c-epf-round"></select></div>
+    </div>
+
+    <h3 class="sub">State insurance</h3>
+    <p class="src" id="esi-source"></p>
+    <div class="row3">
+      <div class="field"><label for="c-esi-ee">Employee's rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-esi-ee" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-esi-er">Employer's rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-esi-er" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-esi-round">Rounding</label><select id="c-esi-round"></select></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="c-esi-ceiling">Wage limit for coverage</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-esi-ceiling" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-esi-dceiling">Limit with a disability</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-esi-dceiling" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-esi-exempt">Exempt average daily wage</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-esi-exempt" inputmode="decimal"></div></div>
+    </div>
+
+    <h3 class="sub">Professional tax</h3>
+    <p class="src" id="pt-source"></p>
+    <p class="note"><strong>This tool ships no state's schedule.</strong> Professional tax is levied state by
+      state: the bands, the amounts, the month a state loads and whether it is levied at all are in that
+      state's own Act, and there is no national table to ship. The two schedules in the rate file are marked
+      EXAMPLE and are nobody's real schedule — they are there to show the shape. Put your own state's
+      notified schedule in and select it. The one figure that is the same everywhere is the ceiling:
+      <strong>Article 276(2) of the Constitution of India</strong> caps professional tax at two thousand five
+      hundred rupees per person per year, and this tool holds the year's total to whatever you set here.</p>
+    <div class="row3">
+      <div class="field"><label for="c-pt-state">Schedule in use</label><select id="c-pt-state"></select></div>
+      <div class="field"><label for="c-pt-cap">Annual ceiling <span class="hint">Article 276(2)</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-pt-cap" inputmode="decimal"></div></div>
+      <div class="field"><label>Bands in the selected schedule</label><p class="statusline" id="pt-bands"></p></div>
+    </div>
+
+    <h3 class="sub">Tax deducted at source</h3>
+    <p class="src" id="tds-source"></p>
+    <div class="row3">
+      <div class="field"><label for="c-tds-regime">Default regime</label><select id="c-tds-regime"></select></div>
+      <div class="field"><label for="c-tds-cess">Cess <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-tds-cess" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-tds-round">Rounding</label><select id="c-tds-round"></select></div>
+    </div>
+    <div id="regime-detail"></div>
+
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="save-rates">Save the rates</button>
+      <button class="btn ghost" type="button" id="reload-rates">Discard my changes</button>
+    </div>
+
+    <h3 class="sub">The whole rate file</h3>
+    <p class="hint">Everything, including the slab schedules and the example professional tax bands. Edit it
+      here and save, or edit the file on disk and restart. It is refused if it will not validate, and the
+      rates in use do not change until it does.</p>
+    <textarea id="config-json" spellcheck="false" rows="18"></textarea>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="save-json">Save the file</button>
+      <button class="btn ghost" type="button" id="reload-json">Reload it from disk</button>
+    </div>
+  </section>
+
+  <!-- ───────── establishment & data ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>The establishment</h2>
+    <p class="hint">These are the codes that go at the top of a return. Nothing is checked against any
+      register: the shapes of the PAN and the TAN are checked, and that is all that can be checked offline.</p>
+    <div class="row3">
+      <div class="field"><label for="x-name">Name</label>
+        <div class="inp"><input type="text" id="x-name" maxlength="400"></div></div>
+      <div class="field"><label for="x-state">State <span class="hint">for the professional tax schedule</span></label>
+        <div class="inp"><input type="text" id="x-state" maxlength="400"></div></div>
+      <div class="field"><label for="x-address">Address</label>
+        <div class="inp"><input type="text" id="x-address" maxlength="400"></div></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="x-pf">Provident fund establishment code</label>
+        <div class="inp"><input type="text" id="x-pf" maxlength="40"></div></div>
+      <div class="field"><label for="x-esic">Insurance employer code</label>
+        <div class="inp"><input type="text" id="x-esic" maxlength="40"></div></div>
+      <div class="field"><label for="x-tan">TAN <span class="hint">section 203A</span></label>
+        <div class="inp"><input type="text" id="x-tan" maxlength="10" placeholder="BLRT12345E"></div></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="x-pan">Employer's PAN</label>
+        <div class="inp"><input type="text" id="x-pan" maxlength="10"></div></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="save-establishment">Save the establishment</button>
+    </div>
+
+    <h3 class="sub">Spreadsheet in and out</h3>
+    <p class="hint">The whole staff register exports as one CSV and comes back the same way. A row that
+      cannot be read produces a warning naming the line, not a refused file.</p>
+    <div class="btnrow">
+      <a class="btn ghost" href="/api/employees.csv" download>Download the register</a>
+      <label class="btn ghost filebtn">Import, merging<input type="file" id="import-merge" accept=".csv,text/csv" hidden></label>
+      <label class="btn ghost filebtn">Import, replacing<input type="file" id="import-replace" accept=".csv,text/csv" hidden></label>
+    </div>
+
+    <h3 class="sub">Where your data is</h3>
+    <table class="breakdown">
+      <tbody>
+        <tr><td>Payroll and staff</td><td class="path" id="path-data"></td></tr>
+        <tr><td>Rates and thresholds</td><td class="path" id="path-config"></td></tr>
+      </tbody>
+    </table>
+    <p class="note">Two plain JSON files, written with owner-only permissions and written atomically — to a
+      temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt
+      what you already had. Back them up by copying those two files. Nothing else leaves your machine: the
+      interface is embedded in the binary, the tool binds to the loopback address, and it makes
+      <strong>no outbound network call of any kind</strong> — no account, no telemetry, no update check, no
+      third-party script or font, and no connection to any government portal.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/micro-payroll-pf-esi-pt-tds/">About this tool</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

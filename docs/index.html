@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Micro Payroll — PF, ESI, PT &amp; TDS · Open MSME</title>
+<meta name="description" content="A free, single-binary statutory payroll for an Indian firm with a handful of staff: provident fund, pension and deposit-linked insurance, state insurance, the state's professional tax, and tax deducted at source under section 192 — with payslips, the ECR input file and the remittance figures. Every rate, wage ceiling, threshold and slab is a parameter in a config file you own and edit.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Micro Payroll <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Statutory payroll · India</p>
+    <h1>Payroll for a shop with a few staff, where the arithmetic is unforgiving</h1>
+    <p class="lede">Provident fund, state insurance, professional tax and tax at source, computed each month and shown with their working — payslips, the provident fund return file, and the figure to remit to each office. Every rate, wage ceiling, threshold and slab is a parameter in a file you own, not a constant in the programme.</p>
+    <div class="who">
+      <span class="pill">Under twenty employees · one person doing the accounts</span>
+      <span class="pill reg">EPF Act 1952 · ESI Act 1948 · Art. 276 · IT Act s. 192</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <div class="note">
+      <p><strong>Every figure in this tool is yours to set, and you have to check it.</strong> The rates it
+      was shipped with are written into a config file the first time you run it, each one labelled with the
+      instrument it came from and with the standing instruction <em>verify against the current circular</em>.
+      Rates move, wage ceilings are renotified, and the Finance Act rewrites the income tax slabs every year.
+      This tool asserts nothing: the only correct figure is the one in force for the month you are paying.</p>
+    </div>
+
+    <h2>What it does</h2>
+    <p>Payroll software prices out the sub-twenty-employee shop, and the shop still has to get four statutes
+    right every month. This does the arithmetic those statutes want, once, and shows its working.</p>
+
+    <p><strong>You set up the pay once.</strong> Basic, dearness allowance, retaining allowance, house rent
+    allowance, other allowances — per employee, with their PAN, universal account number and insurance
+    number, and their dates of joining and leaving. Then each month you enter only what changed: days of
+    unpaid absence, a bonus, arrears, overtime, a reimbursement, a loan instalment.</p>
+
+    <p><strong>It keeps the two wage figures apart, because the statutes do.</strong> Provident fund is
+    computed on <em>basic wages</em> as <strong>section 2(b) of the Employees' Provident Funds and
+    Miscellaneous Provisions Act, 1952</strong> defines them, together with dearness allowance and retaining
+    allowance — a definition that expressly leaves house rent allowance out. State insurance is computed on
+    <em>wages</em> as <strong>section 2(22) of the Employees' State Insurance Act, 1948</strong> defines
+    them, which is far wider. The same employee therefore has two different wage figures in the same month.
+    That is why the pay structure in this tool is not one number, and it is why a payslip here shows a fund
+    wage and an insurance wage that disagree.</p>
+
+    <p><strong>It knows the two ceilings work in opposite directions.</strong> This is the mistake that
+    costs people money, so the tool is built around it:</p>
+    <ul>
+      <li>The <strong>provident fund wage ceiling caps the contribution</strong>. An employee on ₹30,000 of
+      fund wages contributes on the ceiling, not on ₹30,000 — unless the employer and employee have agreed
+      to contribute on the whole wage, which the tool supports per employee.</li>
+      <li>The <strong>state insurance wage limit decides coverage and caps nothing</strong>. An employee
+      under the limit contributes on their <em>whole</em> wage. Capping an insurance contribution at the
+      wage limit under-remits, every month, for everybody.</li>
+    </ul>
+
+    <p><strong>It carries insurance coverage through the contribution period.</strong> An employee whose
+    wages cross the limit in the middle of a contribution period goes on contributing until that period
+    ends — the <strong>proviso to rule 50 of the Employees' State Insurance (Central) Rules, 1950</strong>.
+    The periods are <strong>1 April to 30 September</strong> and <strong>1 October to 31 March</strong>
+    (rule 2). The tool reads the posted months to know whether somebody was covered earlier in the period,
+    so a rise in July keeps them covered to September and a rise in October does not.</p>
+
+    <p><strong>It exempts the lowest-paid from their own share and not the employer from its.</strong>
+    <strong>Rule 52</strong> of the same rules exempts an employee whose average daily wage is at or below
+    the notified figure from paying their own contribution. The employer's share is still payable on the
+    whole wage. The tool applies the figure you set and says on the payslip that it has.</p>
+
+    <p><strong>It deducts tax the way section 192 says to.</strong> <strong>Section 192(1) of the
+    Income-tax Act, 1961</strong> requires tax to be deducted "at the average rate of income-tax computed on
+    the basis of the rates in force for the financial year in which the payment is made, on the estimated
+    income of the assessee under this head for that financial year". So a month's deduction is not a slice of
+    the month's pay — it is a slice of a projection of the whole year, revised every month. The tool projects
+    the salary already paid, this month's, and what is expected in the months that remain; subtracts the
+    standard deduction under <strong>section 16(ia)</strong>, professional tax under
+    <strong>section 16(iii)</strong> where the regime allows it, and the Chapter VI-A deductions the employee
+    declared; applies the slabs; gives the <strong>section 87A</strong> rebate; adds the cess; credits what
+    has already been deducted and what a previous employer deducted; and divides what is left by the months
+    that remain. The payslip shows every one of those steps.</p>
+
+    <p>Two consequences fall out of doing it properly, and both surprise people. A rise in October makes the
+    deduction jump, because the projection for the whole year has moved and the catch-up is spread over the
+    months that are left. And the March deduction takes the whole remaining balance rather than a twelfth of
+    it, because there is no later month to spread it over.</p>
+
+    <p><strong>It takes the previous employer in.</strong> An employee who changed jobs during the year
+    furnishes their earlier salary and the tax deducted on it under <strong>section 192(2)</strong>. Without
+    those figures the new employer applies the slabs a second time from the bottom and under-deducts for the
+    whole year, which the employee discovers in July with a demand attached. The tool has fields for both.</p>
+
+    <p><strong>It freezes a posted month.</strong> The payslips in a posted month are the ones that were
+    issued and the contributions in it are the ones that were remitted, so they are stored as computed. A
+    rate changed in October does not rewrite what was paid in June, and the year-to-date figures the tax
+    projection rests on stay the figures the employee was actually taxed on. Months post in order, because
+    every year-to-date figure is a running total of the months before it; unposting a month also unposts
+    every month after it, for the same reason.</p>
+
+    <p><strong>It produces the files.</strong> The <strong>Electronic Challan-cum-Return</strong> input for
+    the provident fund, one line per contributing member with the wage and contribution columns the return
+    wants; a payroll sheet as CSV with the working as columns; and the remittance figures grouped by the
+    office they go to, naming the quarter each month's tax belongs to for <strong>Form 24Q</strong> under
+    <strong>rule 31A of the Income-tax Rules, 1962</strong>.</p>
+
+    <h2>Who it's for</h2>
+    <p>Micro-firms in India with under twenty employees, where the person who runs the payroll also runs the
+    shop. A tailoring unit, a clinic, a small workshop, a restaurant, a two-branch retailer, a coaching
+    class. It holds a few hundred employees at most: it is not a payroll bureau, and it is not for a firm
+    with a payroll department.</p>
+
+    <h2>A worked example</h2>
+    <p>Three employees, April 2026, with the two example schedules in the config file and the shipped rates.
+    Lakshmi earns ₹9,000 basic and ₹3,000 of other allowances, and had two days of unpaid absence. Rajesh
+    earns ₹15,000 basic, ₹7,000 house rent allowance and ₹8,000 of other allowances, with a ₹2,500 bonus this
+    month. Priya earns ₹80,000 basic, ₹40,000 house rent allowance and ₹30,000 of other allowances, has
+    declared ₹1,50,000 under section 80C and has chosen the old regime.</p>
+
+    <pre>Lakshmi — 28 of April's 30 days paid
+  Gross earned           ₹11,200.00   (₹12,000 pro-rated over 28 of 30 days)
+  Provident fund wages    ₹8,400.00   (basic only — house rent allowance is outside s. 2(b))
+  Fund, employee share    ₹1,008.00   (12% of ₹8,400)
+  Pension, employer         ₹700.00   (8.33% of ₹8,400 = ₹699.72, to the nearest rupee)
+  Fund, employer            ₹308.00   (12% less the pension share — the "difference" column)
+  Insurance, employee        ₹84.00   (0.75% of the WHOLE ₹11,200 — the limit caps nothing)
+  Insurance, employer       ₹364.00   (3.25% of ₹11,200)
+  Professional tax            ₹0.00   (₹11,200 is in the example schedule's nil band)
+  Tax at source               ₹0.00   (₹1,34,400 projected for the year is below the first slab)
+  Net pay                ₹10,108.00
+
+Rajesh — ₹32,500 this month including the bonus
+  Provident fund wages   ₹15,000.00   capped at the ceiling
+  Fund, employee share    ₹1,800.00
+  State insurance             none   ₹32,500 is above the wage limit, and he was not covered earlier
+  Professional tax          ₹200.00   the example schedule's upper band
+  Tax at source               ₹0.00   ₹3,62,500 projected, less the ₹75,000 standard deduction
+  Net pay                ₹30,500.00
+
+Priya — the one who pays tax
+  Projected salary     ₹18,00,000.00   ₹1,50,000 × 12
+  less s. 16(ia)          ₹50,000.00   the old regime's standard deduction
+  less s. 16(iii)          ₹2,400.00   professional tax, deductible in the old regime only
+  less section 80C      ₹1,50,000.00   as declared
+  Total income         ₹15,97,600.00   rounded to the nearest ten rupees, s. 288A
+  Tax on it             ₹2,91,780.00   nil / 5% / 20% / 30% across the slabs
+  Health &amp; Education Cess ₹11,671.20   4%
+  The year's tax        ₹3,03,450.00   rounded, s. 288B
+  April's deduction       ₹25,288.00   ÷ 12 months remaining
+  Net pay              ₹1,22,712.00
+
+The establishment remits for April
+  To the provident fund   ₹9,908.00   both shares, pension, insurance and the ₹500 minimum admin charge
+  To the insurance corp     ₹448.00
+  To the state              ₹400.00   professional tax
+  To the Income-tax Dept ₹25,288.00   section 192, reported in Q1 FY 2026-27 on Form 24Q
+  Cost to the employer ₹1,99,364.00   gross pay plus every employer contribution</pre>
+
+    <p>The one line worth staring at is Lakshmi's. Her provident fund is computed on ₹8,400 and her state
+    insurance on ₹11,200, in the same month, for the same wage — because the two Acts define wages
+    differently. A payroll that uses one figure for both is wrong twice.</p>
+
+    <p>Her ECR line comes out as the portal wants it, eleven fields separated by <code>#~#</code> and
+    amounts in whole rupees:</p>
+    <pre>100000000001#~#Lakshmi N#~#11200#~#8400#~#8400#~#8400#~#1008#~#700#~#308#~#2#~#0</pre>
+    <p>That is the layout commonly called ECR 2.0. The portal is the authority on its own file format and has
+    changed it before, so the tool writes the file and tells you to check the layout against the portal's
+    current specification before you upload it.</p>
+
+    <h2>The named rules it implements</h2>
+
+    <h3>Provident fund, pension and deposit-linked insurance</h3>
+    <p>The scheme is the <strong>Employees' Provident Funds and Miscellaneous Provisions Act, 1952</strong>,
+    and under it the <strong>Employees' Provident Funds Scheme, 1952</strong>, the <strong>Employees'
+    Pension Scheme, 1995</strong> and the <strong>Employees' Deposit Linked Insurance Scheme, 1976</strong>.
+    <strong>Section 6</strong> of the Act sets the statutory contribution at ten per cent and empowers the
+    Central Government to raise it to twelve; twelve applies to most establishments and ten to the classes
+    listed in the notification, so this tool ships both rates as parameters and asserts neither.</p>
+    <p>The employer's contribution is not all provident fund. A slice of it goes to the pension scheme,
+    computed on the pension wage with its own ceiling, and the remainder goes to the fund — which is why an
+    employer's fund credit is not the same as the employee's even when the rates are identical, and why the
+    return has a column called <em>the difference</em>. The tool computes all three figures separately and
+    shows them separately.</p>
+
+    <h3>State insurance</h3>
+    <p>The scheme is the <strong>Employees' State Insurance Act, 1948</strong>. The rates are in
+    <strong>rule 51</strong> of the <strong>Employees' State Insurance (Central) Rules, 1950</strong>, the
+    wage limit for coverage in <strong>rule 50</strong>, the exemption of the lowest-paid from their own
+    share in <strong>rule 52</strong>, and the contribution periods in <strong>rule 2</strong>. A higher wage
+    limit applies to an employee with a disability where one applies, and the tool carries it as a separate
+    parameter and a per-employee flag.</p>
+
+    <h3>Professional tax — and why this tool ships no schedule</h3>
+    <p>The power to tax professions, trades, callings and employments is <strong>Article 276 of the
+    Constitution of India</strong>, and <strong>Article 276(2)</strong> caps the total at <strong>two
+    thousand five hundred rupees per person per year</strong>. That cap is the one figure that is the same
+    in every state, and the tool enforces it against the year's running total.</p>
+    <p>Everything else is a state's own. Each state levies by its own Act — Karnataka, Maharashtra, West
+    Bengal, Gujarat, Madhya Pradesh, Andhra Pradesh, Telangana, Tamil Nadu, Assam, Odisha, Bihar, Kerala and
+    others each have one, with their own bands and amounts, some of them loading one month of the year so
+    that the twelve deductions add up to the annual figure — and <strong>several states do not levy it at
+    all</strong>. There is no national table, and this tool does not pretend there is one.</p>
+    <p>So the config ships <strong>two schedules labelled <code>EXAMPLE</code></strong>, whose
+    <code>source</code> field reads <em>EXAMPLE ONLY. This is not a citation and not any state's notified
+    schedule</em>, and <strong>neither is selected</strong>. Out of the box professional tax is nought and
+    the payslip says exactly why. You put your own state's notified schedule in — the tool supports the
+    banding and the loaded month — and select it. A tool that shipped twenty states' slabs from memory would
+    be twenty chances to be quietly wrong about somebody's pay.</p>
+
+    <h3>Tax deducted at source</h3>
+    <p>The obligation is <strong>section 192 of the Income-tax Act, 1961</strong>, and the method is the one
+    sub-section (1) prescribes: the average rate on the estimated salary income for the financial year. The
+    <em>rates in force</em> come from the <strong>First Schedule to the annual Finance Act</strong>, which is
+    exactly why they are in a config file in this tool and not in its code — they are rewritten every year.
+    The tool also implements:</p>
+    <ul>
+      <li>the standard deduction under <strong>section 16(ia)</strong>, limited to the salary;</li>
+      <li>professional tax under <strong>section 16(iii)</strong>, deducted only where the regime allows it;</li>
+      <li>a declaration of other income or a loss from house property under <strong>section 192(2B)</strong>,
+      with the particulars furnished in <strong>Form 12BB</strong> under <strong>rule 26C of the Income-tax
+      Rules, 1962</strong> — and the rule that other income can only increase the deduction while a loss
+      from house property is the one thing that reduces it, limited by <strong>section 71(3A)</strong>;</li>
+      <li>a previous employer's salary and deduction under <strong>section 192(2)</strong>;</li>
+      <li>the rebate under <strong>section 87A</strong>, with marginal relief where the regime's rebate
+      carries one;</li>
+      <li>the employer's own pension contribution under <strong>section 80CCD(2)</strong>, allowed in both
+      regimes where the regime says so;</li>
+      <li>the new regime of <strong>section 115BAC</strong>, shipped as a year-stamped entry so a schedule
+      from an earlier year cannot be mistaken for the current one;</li>
+      <li>rounding of total income and of the tax payable to the nearest ten rupees, <strong>sections 288A
+      and 288B</strong>;</li>
+      <li>a warning where no permanent account number has been furnished, because <strong>section
+      206AA</strong> requires a higher rate — which this tool does <em>not</em> apply, and says so;</li>
+      <li>a warning where tax is being deducted with no tax deduction account number on the establishment,
+      which <strong>section 203A</strong> requires a deductor to quote;</li>
+      <li>the quarter each month's deduction belongs to for <strong>Form 24Q</strong> under <strong>rule
+      31A</strong>.</li>
+    </ul>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>Every figure is a parameter</h3>
+        <p>Not one rate, wage ceiling, threshold or slab is a constant in the programme. They are all in one
+        JSON file you own, each block naming the instrument its shipped figures came from, editable in the
+        tool or in any text editor, and refused if it will not validate.</p>
+      </div>
+      <div class="feat">
+        <h3>Two wage figures, kept apart</h3>
+        <p>A fund wage under section 2(b) of the 1952 Act and an insurance wage under section 2(22) of the
+        1948 Act, computed separately from the same pay structure, shown separately on the payslip.</p>
+      </div>
+      <div class="feat">
+        <h3>Ceilings the right way round</h3>
+        <p>The fund ceiling caps the contribution; the insurance limit decides coverage and caps nothing. The
+        most expensive mistake in Indian payroll, and the thing this tool is built around.</p>
+      </div>
+      <div class="feat">
+        <h3>The section 192 working, shown</h3>
+        <p>The year projected, the deductions in the order section 16 takes them, the slabs band by band, the
+        rebate, the cess, what has already been deducted, and the division. Not one number.</p>
+      </div>
+      <div class="feat">
+        <h3>Posted months are frozen</h3>
+        <p>What was paid stays what was paid. A rate changed in October does not rewrite June, and the
+        year-to-date figures the projection rests on stay the ones the employee was taxed on.</p>
+      </div>
+      <div class="feat">
+        <h3>The return file</h3>
+        <p>The provident fund ECR input, one line per contributing member, with the wage and contribution
+        columns the return wants and the non-contributory days.</p>
+      </div>
+      <div class="feat">
+        <h3>What to remit, and to whom</h3>
+        <p>Four remittances grouped by office, each line naming the head it is made under, with the quarter
+        the tax belongs to — and no due dates, because those change and a wrong one is worse than none.</p>
+      </div>
+      <div class="feat">
+        <h3>Integer money throughout</h3>
+        <p>Paise as whole integers and rates in basis points. A salary added up twelve times and divided by
+        twelve comes back to where it started. There is no binary float in the arithmetic.</p>
+      </div>
+      <div class="feat">
+        <h3>Spreadsheet in and out</h3>
+        <p>The staff register exports as one CSV and comes back the same way, merging or replacing. A bad row
+        produces a warning naming the line, not a refused file.</p>
+      </div>
+    </div>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o micro-payroll-pf-esi-pt-tds .
+./micro-payroll-pf-esi-pt-tds
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port, payroll file or rate file
+./micro-payroll-pf-esi-pt-tds -addr 127.0.0.1:8137 \
+    -data ~/payroll/nandi-tailors.json -config ~/payroll/rates-2026-27.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable
+    from your network unless you deliberately change <code>-addr</code>.</p>
+    <p><strong>Start with the rate file.</strong> It is written with the shipped figures the first time you
+    run the tool. Open it, check every figure against the circular in force, put your state's professional tax
+    schedule in and select it, then set the establishment's codes and add your staff.</p>
+    <p>Rates in the file are in <strong>basis points</strong> — hundredths of a per cent, so twelve per cent
+    is <code>1200</code> and 0.75 per cent is <code>75</code> — and amounts are in <strong>paise</strong>, so
+    fifteen thousand rupees is <code>1500000</code>. Both are integers on purpose: every statutory rate in
+    Indian payroll falls on a hundredth of a per cent or coarser, and money that is apportioned over twelve
+    months has to add back up.</p>
+
+    <h2>What it stores</h2>
+    <p>Two plain JSON files, at the paths given by <code>-data</code> and <code>-config</code>, printed when
+    the tool starts and shown in the interface. One holds your staff, their pay and the months you have
+    posted; the other holds the rates. Both are written with owner-only permissions and written
+    atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write
+    cannot corrupt what you already had. Back them up by copying those two files.</p>
+    <p>Nothing else leaves your machine. The interface is embedded in the binary, the tool binds to loopback,
+    and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no
+    analytics, no update check, no third-party script or font, and no connection to any government system.</p>
+
+    <h2>Where this tool stops short, and why</h2>
+
+    <details class="assumptions" open>
+      <summary>Every figure, and what it is based on</summary>
+      <p><strong>The provident fund rates, the wage ceiling and the administrative charge.</strong> Shipped
+      as the figures the tool was written against, each labelled with the scheme it comes from and every one
+      of them editable. Section 6 of the 1952 Act is the authority for the contribution rate and for the
+      Government's power to vary it; the ceiling, the charge and its monthly minimum are set by notification
+      and have all been revised. Check them.</p>
+      <p><strong>The state insurance rates, the wage limit and the exemption figure.</strong> Rules 50, 51
+      and 52 of the Employees' State Insurance (Central) Rules, 1950 are the authority for each; the figures
+      themselves have been revised more than once, the rates most recently in a well-publicised reduction.
+      Check them.</p>
+      <p><strong>The income tax slabs.</strong> Shipped as two regimes. The new regime's entry is
+      <em>keyed with the financial year it was written for</em>, on purpose: it is the schedule for that year
+      and it is not the schedule for any other. Copy the entry, rename it for your year, and put that year's
+      Finance Act schedule in before you run a payroll for a later year. The old regime's slabs have applied
+      to an individual below sixty for several years, but the rates in force are whatever the Finance Act for
+      your year says.</p>
+      <p><strong>No professional tax schedule at all.</strong> See above. Two examples labelled
+      <code>EXAMPLE</code>, none selected, and the Article 276(2) ceiling enforced against whatever you
+      enter.</p>
+      <p><strong>No surcharge schedule.</strong> The rates differ between the regimes and the Finance Act
+      revises them. The tool ships none and warns, loudly and on the payslip, when an employee's total income
+      goes above the threshold you have set — rather than producing a number that is quietly short.</p>
+      <p><strong>No higher exemption limit for a resident of sixty or more.</strong> Not shipped. Copy the
+      regime, change the first slab, point the employee at the copy.</p>
+      <p><strong>No due dates, no interest, no damages.</strong> Every scheme sets its own date for
+      remittance and its own consequence for being late, and all of them change. A wrong due date is worse
+      than none, so the tool holds none and says to check with the office.</p>
+      <p><strong>Pro-rating over calendar days.</strong> This tool's own convention, stated on every
+      part-month payslip. An establishment that pro-rates over working days enters the equivalent number of
+      calendar days.</p>
+      <p><strong>The ECR file layout.</strong> The eleven-field, <code>#~#</code>-separated layout commonly
+      called ECR 2.0. The portal is the authority on its own format and has changed it before: check the
+      layout against the portal's current specification before you upload.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>This is a computation aid. It is not legal or tax advice, it is not a filing service, it
+      submits nothing on your behalf, and it is connected to no government system.</strong> It knows only
+      what you typed in: an employee you did not add cannot appear, a wage typed wrongly stays wrong, and a
+      declaration is a declaration that nobody has verified.</p>
+      <p>It does not value perquisites, does not compute the house rent exemption under section 10(13A), does
+      not apply the higher rate section 206AA requires where no permanent account number has been furnished,
+      does not work out gratuity or a bonus due under the Payment of Bonus Act, and knows no state levy
+      beyond professional tax.</p>
+      <p>Confirm every rate, wage ceiling, threshold, slab and date with the office concerned — your regional
+      provident fund office, your ESIC branch, your state's professional tax authority, your assessing officer
+      or your chartered accountant — before you pay anybody or remit anything.</p>
+    </div>
+
+    <h2>Source</h2>
+    <p>MIT licensed, no dependencies outside the Go standard library.</p>
+    <pre>github.com/Sreenivas-Sadhu-Prabhakara/micro-payroll-pf-esi-pt-tds</pre>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# the built binary
+/micro-payroll-pf-esi-pt-tds
+/micro-payroll-pf-esi-pt-tds.exe
+
+# the payroll register and the rate config — these are somebody's employees
+# and their pay. Never commit them.
+*-data.json
+*-data.json.tmp-*
+*-config.json
+*-config.json.tmp-*
+*.ecr.txt
+payroll-*.csv
+payslips-*.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
