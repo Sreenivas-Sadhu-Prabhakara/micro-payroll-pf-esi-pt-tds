@@ -68,6 +68,28 @@ func TestPaisePlainHasNoGrouping(t *testing.T) {
 	}
 }
 
+func TestAContributionIsRoundedOnce(t *testing.T) {
+	for _, c := range []struct {
+		mode   Rounding
+		rate   BasisPoints
+		wages  Paise
+		rupees int64
+	}{
+		{RoundUp, 75, Rupees(6667), 51},       // 50.0025
+		{RoundUp, 75, Rupees(20000), 150},     // exactly 150
+		{RoundNearest, 50, Rupees(19499), 97}, // 97.495, which is 97.50 to the paisa
+		{RoundNearest, 1200, Rupees(1125), 135},
+		{RoundDown, 833, Rupees(15000), 1249}, // 1,249.50
+	} {
+		if got := c.mode.Share(c.rate, c.wages); got != Rupees(c.rupees) {
+			t.Errorf("%s of %s per cent of %s = %s, want %d", c.mode, c.rate.Percent(), c.wages, got, c.rupees)
+		}
+	}
+	if got := RoundNone.Share(833, Rupees(15000)); got != 124950 {
+		t.Errorf("not rounded: %s, want 1,249.50", got)
+	}
+}
+
 func TestBasisPointsApplyRoundsHalfAwayFromZero(t *testing.T) {
 	// 8.33 per cent of fifteen thousand is 1,249.50 exactly — the half-paise
 	// case that decides whether a pension share reads 1,249 or 1,250.

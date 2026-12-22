@@ -182,8 +182,10 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 			out.Notes = append(out.Notes, run.AdminNote)
 		}
 		if run.Month == NewEPFCeilingFrom.MonthOf() {
-			out.Notes = append(out.Notes, "September 2026 is one return, with the contribution worked out in two "+
-				"parts: days 1 to 16 under the old ceiling and 17 to 30 under the new one.")
+			// True of a month posted on the old ceiling too: it states the rule, not
+			// how these figures were reached.
+			out.Notes = append(out.Notes, fmt.Sprintf("September 2026 is one return, not two. The wage ceiling is %s "+
+				"for days 1 to 16 and %s for days 17 to 30.", oldEPFCeiling, newEPFCeiling))
 		}
 	}
 

@@ -167,7 +167,7 @@ func TestESICoverageTurnsOnTheWageLimit(t *testing.T) {
 	cfg := DefaultConfig()
 	e := member("H", Rupees(20000), 0, 0, 0)
 
-	covered := ComputeESI(cfg.ESI, e, Rupees(20000), Rupees(20000), NewMonth(2026, time.April), 30, false)
+	covered := ComputeESI(cfg.ESI, e, Rupees(20000), Rupees(20000), NewMonth(2026, time.April), false)
 	if !covered.Covered {
 		t.Fatalf("20,000 is under the 21,000 limit but was not covered: %s", covered.Reason)
 	}
@@ -177,10 +177,10 @@ func TestESICoverageTurnsOnTheWageLimit(t *testing.T) {
 	}
 
 	// Exactly at the limit is covered; a rupee over is not.
-	if at := ComputeESI(cfg.ESI, e, Rupees(21000), Rupees(21000), NewMonth(2026, time.April), 30, false); !at.Covered {
+	if at := ComputeESI(cfg.ESI, e, Rupees(21000), Rupees(21000), NewMonth(2026, time.April), false); !at.Covered {
 		t.Error("a wage exactly at the limit was not covered")
 	}
-	over := ComputeESI(cfg.ESI, e, Rupees(21001), Rupees(21001), NewMonth(2026, time.April), 30, false)
+	over := ComputeESI(cfg.ESI, e, Rupees(21001), Rupees(21001), NewMonth(2026, time.April), false)
 	if over.Covered {
 		t.Error("a wage above the limit was covered with no earlier coverage in the period")
 	}
@@ -193,7 +193,7 @@ func TestESIContinuesToTheEndOfTheContributionPeriod(t *testing.T) {
 	cfg := DefaultConfig()
 	e := member("I", Rupees(21000), 0, 0, 0)
 	// A rise in July, having been covered in April, May and June.
-	got := ComputeESI(cfg.ESI, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.July), 31, true)
+	got := ComputeESI(cfg.ESI, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.July), true)
 	if !got.Covered || !got.ContinuedThroughPeriod {
 		t.Fatalf("coverage did not continue through the period: covered=%v reason=%q",
 			got.Covered, got.Reason)
@@ -206,37 +206,58 @@ func TestESIContinuesToTheEndOfTheContributionPeriod(t *testing.T) {
 	}
 
 	// The next contribution period starts clean.
-	fresh := ComputeESI(cfg.ESI, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.October), 31, false)
+	fresh := ComputeESI(cfg.ESI, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.October), false)
 	if fresh.Covered {
 		t.Error("coverage carried into the next contribution period")
 	}
 
 	off := cfg.ESI
 	off.ContinueThroughPeriod = false
-	if stop := ComputeESI(off, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.July), 31, true); stop.Covered {
+	if stop := ComputeESI(off, e, Rupees(26000), Rupees(26000), NewMonth(2026, time.July), true); stop.Covered {
 		t.Error("continuation was switched off in the config and coverage continued anyway")
 	}
 }
 
 func TestESIExemptsTheLowestPaidFromTheirOwnShare(t *testing.T) {
 	cfg := DefaultConfig()
-	e := member("J", Rupees(5000), 0, 0, 0)
-	// 5,000 over 31 days is 161.29 a day, at or below the exemption figure.
-	got := ComputeESI(cfg.ESI, e, Rupees(5000), Rupees(5000), NewMonth(2026, time.May), 31, false)
+	e := member("J", Rupees(4576), 0, 0, 0)
+	// 4,576 over 26 days, whatever the length of the month, is exactly 176 a day.
+	got := ComputeESI(cfg.ESI, e, Rupees(4576), Rupees(4576), NewMonth(2026, time.May), false)
 	if !got.Covered || !got.EmployeeExempt {
 		t.Fatalf("covered=%v exempt=%v, want both: %s", got.Covered, got.EmployeeExempt, got.Reason)
 	}
 	if got.EmployeeShare != 0 {
 		t.Errorf("an exempt employee paid %s", got.EmployeeShare)
 	}
-	if got.EmployerShare != Rupees(163) { // 3.25% of 5,000 = 162.50, rounded up
-		t.Errorf("employer share = %s, want 163.00 — the employer's share is still payable", got.EmployerShare)
+	if got.EmployerShare != Rupees(149) { // 3.25% of 4,576 = 148.72, rounded up
+		t.Errorf("employer share = %s, want 149.00 — the employer's share is still payable", got.EmployerShare)
 	}
 
-	// Just above the exemption: 6,000 over 30 days is 200 a day.
-	paying := ComputeESI(cfg.ESI, e, Rupees(6000), Rupees(6000), NewMonth(2026, time.April), 30, false)
-	if paying.EmployeeExempt || paying.EmployeeShare != Rupees(45) {
-		t.Errorf("exempt=%v share=%s, want not exempt and 45.00", paying.EmployeeExempt, paying.EmployeeShare)
+	// A rupee more is above it: 0.75% of 4,577 = 34.33, rounded up.
+	paying := ComputeESI(cfg.ESI, e, Rupees(4577), Rupees(4577), NewMonth(2026, time.April), false)
+	if paying.EmployeeExempt || paying.EmployeeShare != Rupees(35) {
+		t.Errorf("exempt=%v share=%s, want not exempt and 35.00", paying.EmployeeExempt, paying.EmployeeShare)
+	}
+}
+
+// The limit and the exemption are both held against a full month's wages, so a
+// month cut short by unpaid days or a late start changes neither.
+func TestAShortMonthChangesNeitherInsuranceCoverNorTheExemption(t *testing.T) {
+	above := member("ABOVE", Rupees(24000), 0, 0, 0)
+	joiner := member("JOINER", Rupees(15000), 0, 0, 0)
+	joiner.JoinedOn = NewDate(2026, time.October, 23)
+	for _, m := range []Month{NewMonth(2025, time.October), NewMonth(2026, time.October)} {
+		run := compute(t, m, []MonthlyInput{{Code: "ABOVE", LOPDays: 6}}, above, joiner)
+		if got := lineFor(t, run, "ABOVE").ESI; got.Covered || got.EmployeeShare != 0 {
+			t.Errorf("%s: wages of 24,000 a month came into cover through six unpaid days: %+v", m.Label(), got)
+		}
+		if m.Year != 2026 {
+			continue
+		}
+		// Nine days of 15,000 is 4,354.84; 0.75% is 32.66, rounded up.
+		if got := lineFor(t, run, "JOINER").ESI; !got.Covered || got.EmployeeExempt || got.EmployeeShare != Rupees(33) {
+			t.Errorf("a late start made somebody on 15,000 a month exempt: %+v", got)
+		}
 	}
 }
 
@@ -244,12 +265,12 @@ func TestESIHigherLimitForAnEmployeeWithADisability(t *testing.T) {
 	cfg := DefaultConfig()
 	e := member("K", Rupees(24000), 0, 0, 0)
 	e.HasDisability = true
-	got := ComputeESI(cfg.ESI, e, Rupees(24000), Rupees(24000), NewMonth(2026, time.April), 30, false)
+	got := ComputeESI(cfg.ESI, e, Rupees(24000), Rupees(24000), NewMonth(2026, time.April), false)
 	if !got.Covered {
 		t.Fatalf("24,000 is under the higher limit of 25,000 but was not covered: %s", got.Reason)
 	}
 	e.HasDisability = false
-	if plain := ComputeESI(cfg.ESI, e, Rupees(24000), Rupees(24000), NewMonth(2026, time.April), 30, false); plain.Covered {
+	if plain := ComputeESI(cfg.ESI, e, Rupees(24000), Rupees(24000), NewMonth(2026, time.April), false); plain.Covered {
 		t.Error("the higher limit was applied to an employee not marked as having a disability")
 	}
 }
@@ -258,7 +279,7 @@ func TestESIExcludedInTheRegister(t *testing.T) {
 	cfg := DefaultConfig()
 	e := member("L", Rupees(10000), 0, 0, 0)
 	e.ExcludeFromESI = true
-	if got := ComputeESI(cfg.ESI, e, Rupees(10000), Rupees(10000), NewMonth(2026, time.April), 30, false); got.Covered {
+	if got := ComputeESI(cfg.ESI, e, Rupees(10000), Rupees(10000), NewMonth(2026, time.April), false); got.Covered {
 		t.Error("an employee marked as not coverable was covered")
 	}
 }

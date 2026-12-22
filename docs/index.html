@@ -83,12 +83,16 @@
     wages cross the limit in the middle of a contribution period goes on contributing until that period
     ends. The periods are <strong>1 April to 30 September</strong> and <strong>1 October to 31 March</strong>.
     The tool reads the posted months to know whether somebody was covered earlier in the period,
-    so a rise in July keeps them covered to September and a rise in October does not. A month's overtime, bonus or
-    arrears do not end anybody's cover.</p>
+    so a rise in July keeps them covered to September and a rise in October does not. The limit is held against an
+    ordinary full month's wages: overtime, bonus or arrears do not end anybody's cover, and unpaid days do not
+    bring anybody into it. That is this tool's reading of the rule: no official example of a part month was found, so ask
+    your ESIC branch if it matters to you.</p>
 
     <p><strong>It exempts the lowest-paid from their own share and not the employer from its.</strong>
     An employee whose average daily wage is at or below the notified figure, ₹176 as shipped, pays no
-    contribution of their own. The employer's share is still payable in full. The tool applies the figure you set and says on the payslip that it has.</p>
+    contribution of their own. For monthly pay that is a full month's wages divided by 26 (rule 2(1)(h) of the
+    <a href="https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf">Social
+    Security (Central) Rules, 2026</a>), so ₹4,576 a month. The employer's share is still payable in full. The tool applies the figure you set and says on the payslip that it has.</p>
 
     <p><strong>It deducts tax the way the Act says to.</strong> <strong>Section 392(1) of the
     <a href="https://egazette.gov.in/WriteReadData/2025/265620.pdf">Income-tax Act, 2025</a></strong>, like section 192(1) of the 1961 Act before it, requires tax
@@ -276,13 +280,18 @@ The establishment remits for April
     figures</em> puts those right and leaves the rest alone. Months you have posted keep every figure, and the tool
     names the ones worked out on replaced rules. Then fill in, for each employee, how much of the other allowances
     counts as wages: a special allowance does, conveyance does not.</p>
+    <p>Look, too, at posted months with unpaid days or a late start. The first version held the ₹21,000 insurance
+    limit against the part month's pay, so somebody above the limit could be charged, and it divided by the days in the
+    month instead of 26, so some people were let off the employee's share who should have paid it. The tool does not list
+    those months for you.</p>
 
     <h2>Features</h2>
     <div class="featgrid">
       <div class="feat">
         <h3>Every figure is a parameter</h3>
         <p>Every rate, wage ceiling, threshold and slab is in one JSON file you own. Only the one-half test on
-        wages and the dates on which one law replaced another are fixed in the programme. Each block names the
+        wages, the 26 days behind a daily wage and the dates on which one law replaced another are fixed in the
+        programme. Each block names the
         instrument its shipped figures came from. Edit it in the tool or in any text editor; it is refused if it
         will not validate.</p>
       </div>
@@ -382,6 +391,12 @@ go test ./...</pre>
       for March 2026 paid in April falls under the 2025 Act; the March remittance sheet says so.</p>
       <p><strong>Age.</strong> Pension contributions stop at 58. The tool does not hold anybody's age: take the
       employee out of the pension scheme yourself.</p>
+      <p><strong>Three things to check with your adviser.</strong> The one-half test on wages leaves out reimbursements
+      and the employer's own provident fund contribution, which are on the Code's list of excluded items. The
+      employer's pension contribution is deducted as you enter it, although section 124 allows only 14 per cent of
+      salary in the new regime and 10 per cent in the old one. And the employer's insurance share for a person with a
+      disability is shown in full, although rule 19(2) of the Social Security (Central) Rules, 2026 lets the
+      Central Government bear it for up to three years.</p>
       <p><strong>The income tax slabs.</strong> Shipped as two regimes. The new regime's entry is
       <em>keyed with the financial year it was written for</em>, 2025-26. The figures are the same for tax year
       2026-27, and they are not the schedule for any other year. Copy the entry, rename it for your year, and put that year's

@@ -319,12 +319,12 @@ func (r *Register) payslip(cfg Config, e Employee, m Month, in MonthlyInput) Pay
 	slip.GrossEarned = basic + da + retaining + hra + other + in.Extras()
 	regular := basic + da + retaining
 	slip.PFWagesEarned = regular + in.PFEligibleExtras
-	esiWages, coverageWages := slip.GrossEarned, slip.GrossEarned-in.Extras()
+	esiWages, monthlyWages := slip.GrossEarned, e.Pay.Gross()
 	if uniformWages(m) {
 		regular += prorate(e.Pay.allowancesAsWages(), paid, days)
 		slip.PFWagesEarned, slip.WagesAddedBack = halfTest(regular+in.PFEligibleExtras, slip.GrossEarned)
 		esiWages = slip.PFWagesEarned
-		coverageWages, _ = halfTest(regular, coverageWages)
+		monthlyWages = e.Pay.StatutoryWages(m)
 		slip.WageNotes = []string{fmt.Sprintf(
 			"Wages are %s, for the provident fund and state insurance alike: pay of %s less the excluded "+
 				"items of %s. Code on Social Security, 2020, section 2(88).",
@@ -346,7 +346,7 @@ func (r *Register) payslip(cfg Config, e Employee, m Month, in MonthlyInput) Pay
 
 	// ---- the schemes, in the order they are computed ----
 	slip.EPF = ComputeEPF(cfg.EPF, e, slip.PFWagesEarned, slip.GrossEarned, m)
-	slip.ESI = ComputeESI(cfg.ESI, e, esiWages, coverageWages, m, days, r.CoveredEarlierInESIPeriod(e.Code, m))
+	slip.ESI = ComputeESI(cfg.ESI, e, esiWages, monthlyWages, m, r.CoveredEarlierInESIPeriod(e.Code, m))
 
 	ptKey, ptSchedule, havePT := ScheduleForEmployee(cfg, e)
 	ytd := r.YTDFor(e.Code, m)
@@ -525,16 +525,28 @@ func (r *Register) lawWarnings(cfg Config, m Month) []string {
 			unsorted = append(unsorted, e.Code)
 		}
 	}
+	posted := []string{}
+	for _, run := range r.Runs {
+		if !run.Month.Last().Before(NewEPFCeilingFrom) && run.Month != m {
+			posted = append(posted, run.Month.Label())
+		}
+	}
+	owed := ""
+	if len(posted) > 0 {
+		owed = fmt.Sprintf(" That does not change the months already posted, %s: ask your provident fund office how "+
+			"to make up what is due for them.", strings.Join(posted, ", "))
+	}
 	if len(notFund) > 0 && cfg.EPF.Enabled && r.Establishment.PFCode != "" {
 		out = append(out, fmt.Sprintf("%s: not in the provident fund, on wages between %s and %s. From %s staff "+
 			"up to the new ceiling have to be members of the fund, the pension scheme and the insurance scheme. "+
-			"Tick them in under Staff, with that date, or the date they joined if later.",
-			strings.Join(notFund, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom))
+			"Tick them in under Staff, with that date, or the date they joined if later.%s",
+			strings.Join(notFund, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom, owed))
 	}
 	if len(notPension) > 0 && cfg.EPF.Enabled {
 		out = append(out, fmt.Sprintf("%s: in the provident fund but not in the pension scheme, on wages between "+
-			"%s and %s. From %s they have to be in the pension scheme too, unless they are 58 or older.",
-			strings.Join(notPension, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom))
+			"%s and %s. From %s they have to be in the pension scheme too, unless they are 58 or older. Tick them in "+
+			"under Staff, with that date.%s",
+			strings.Join(notPension, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom, owed))
 	}
 	if len(unsorted) > 0 && (cfg.EPF.Enabled || cfg.ESI.Enabled) {
 		out = append(out, fmt.Sprintf("%s: nobody has said how much of the other allowances counts as wages, so "+

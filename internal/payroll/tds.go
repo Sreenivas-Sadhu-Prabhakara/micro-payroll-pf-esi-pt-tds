@@ -228,6 +228,9 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 		out.ChapterVIADetail = append(out.ChapterVIADetail,
 			NamedAmount{Label: "Section " + law.EmployerPension + " — the employer's pension contribution", Amount: annual})
 		out.ChapterVIA += annual
+		out.Notes = append(out.Notes, fmt.Sprintf("Section %s allows the employer's pension contribution only up to "+
+			"14 per cent of salary in the new regime and 10 per cent in the old one. This tool has not checked %s "+
+			"against that.", law.EmployerPension, annual))
 	}
 	if out.ChapterVIA > out.GrossTotalIncome {
 		out.Notes = append(out.Notes, fmt.Sprintf(

@@ -260,6 +260,24 @@ func (r Rounding) Round(amount Paise) Paise {
 	return out
 }
 
+// Share works out rate × amount and rounds it once, to a whole rupee in this
+// mode. Going by way of the nearest paisa loses the fraction that decides: 0.75
+// per cent of 6,667 is 50.0025, which rounded up is 51 and not 50.
+func (r Rounding) Share(rate BasisPoints, amount Paise) Paise {
+	const rupee = 10000 * 100
+	product := int64(rate) * int64(amount)
+	switch r {
+	case RoundUp:
+		product += rupee - 1
+	case RoundNearest:
+		product += rupee / 2
+	case RoundDown:
+	default:
+		return rate.Apply(amount)
+	}
+	return Paise(product / rupee * 100)
+}
+
 // Min and Max on amounts, used by the ceilings and floors the schemes impose.
 func Min(a, b Paise) Paise {
 	if a < b {

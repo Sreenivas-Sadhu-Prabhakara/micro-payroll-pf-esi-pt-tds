@@ -110,3 +110,19 @@ textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-col
 #outdated p { margin: 0 0 8px; }
 #outdated ul { margin: 0 0 12px; padding-left: 18px; }
 #outdated li { margin-bottom: 6px; }
+
+/* a remittance line's note goes under its label */
+.breakdown td small { display: block; color: var(--ink-3); }
+
+/* on a phone each row of the wide tables stacks, so no figure is cut at the edge */
+@media (max-width: 640px) {
+  .inputs thead, .staff thead, .ecr thead { display: none; }
+  .inputs tr, .staff tr, .ecr tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line-2); }
+  .inputs td, .staff td, .ecr td { display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 4px 0; border: 0; text-align: right; }
+  .inputs td::before, .staff td::before, .ecr td::before { content: attr(data-label); font-family: var(--sans, inherit);
+    font-size: .8rem; font-weight: 400; color: var(--ink-3); text-align: left; }
+  .inputs td.who { display: block; text-align: left; }
+  .inputs td.who::before { content: none; }
+  .breakdown.inputs input { max-width: 150px; }
+}

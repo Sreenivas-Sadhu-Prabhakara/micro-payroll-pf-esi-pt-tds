@@ -117,6 +117,7 @@
   <!-- ───────── payslips ───────── -->
   <section class="card panel" id="panel-payslips" hidden>
     <h2>Payslips, with the working</h2>
+    <p class="note" data-old-rules hidden></p>
     <div id="payslips"></div>
     <p class="empty" id="payslips-empty" hidden>No payslips for this month yet.</p>
     <div id="skipped"></div>
@@ -125,6 +126,7 @@
   <!-- ───────── remittances ───────── -->
   <section class="card panel" id="panel-remit" hidden>
     <h2>What has to be remitted for <span id="remit-month"></span></h2>
+    <p class="note" data-old-rules hidden></p>
     <div id="challan"></div>
 
     <h3 class="sub">Provident fund return file</h3>
@@ -320,7 +322,8 @@
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-prevtds" inputmode="decimal"></div>
       </div>
       <div class="field">
-        <label for="e-nps">Employer's pension contribution <span class="hint">a month, section 80CCD(2) / 124(1)</span></label>
+        <label for="e-nps">Employer's pension contribution <span class="hint">a month, section 80CCD(2) / 124(1); the
+          law allows up to 14% of salary in the new regime, 10% in the old, and this tool does not check it</span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-nps" inputmode="decimal"></div>
       </div>
     </div>

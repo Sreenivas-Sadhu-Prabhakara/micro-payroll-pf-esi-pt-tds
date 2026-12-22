@@ -125,20 +125,23 @@ func ComputeEPF(cfg EPFConfig, e Employee, pfWages, gross Paise, m Month) EPFRes
 			"The wage ceiling changed inside this month: %s. Each part of the month carries its "+
 				"share of the wages of %s under its own ceiling, which gives %s.",
 			strings.Join(ceilings, ", then "), pfWages, base))
+	case len(parts) == 1 && parts[0].WageCeiling > 0:
+		out.Notes = append(out.Notes, fmt.Sprintf(
+			"Wages of %s are within the ceiling of %s.", pfWages, parts[0].WageCeiling))
 	}
 	out.PFWages = base
 
-	out.EmployeeShare = cfg.Rounding.Round(cfg.EmployeeRateBP.Apply(base))
+	out.EmployeeShare = cfg.Rounding.Share(cfg.EmployeeRateBP, base)
 	if e.VoluntaryPFRateBP > 0 {
-		out.VoluntaryShare = cfg.Rounding.Round(e.VoluntaryPFRateBP.Apply(base))
+		out.VoluntaryShare = cfg.Rounding.Share(e.VoluntaryPFRateBP, base)
 		out.Notes = append(out.Notes, fmt.Sprintf(
 			"Voluntary provident fund at %s per cent of %s is taken from the employee only; the "+
 				"employer's share does not rise with it.", e.VoluntaryPFRateBP.Percent(), base))
 	}
-	out.EmployerTotal = cfg.Rounding.Round(cfg.EmployerRateBP.Apply(base))
+	out.EmployerTotal = cfg.Rounding.Share(cfg.EmployerRateBP, base)
 
 	if e.EPSMember {
-		out.EmployerPension = cfg.Rounding.Round(cfg.PensionRateBP.Apply(out.EPSWages))
+		out.EmployerPension = cfg.Rounding.Share(cfg.PensionRateBP, out.EPSWages)
 		if out.EmployerPension > out.EmployerTotal {
 			// A config where the pension share exceeds the whole employer
 			// share is rejected by Validate; this guard is for the case where
@@ -157,7 +160,7 @@ func ComputeEPF(cfg EPFConfig, e Employee, pfWages, gross Paise, m Month) EPFRes
 	}
 	out.EmployerPF = out.EmployerTotal - out.EmployerPension
 
-	out.EDLI = cfg.Rounding.Round(cfg.EDLIRateBP.Apply(out.EDLIWages))
+	out.EDLI = cfg.Rounding.Share(cfg.EDLIRateBP, out.EDLIWages)
 
 	return out
 }
@@ -225,7 +228,7 @@ func AdminCharges(cfg EPFConfig, totalPFWages Paise, contributingMembers int, ha
 			"month. The establishment has a provident fund code, so the charge for a month with no "+
 			"contributing member applies: %s. %s.", *cfg.AdminChargesNoMembers, VerifyNotice)
 	}
-	charge = cfg.Rounding.Round(cfg.AdminChargesRateBP.Apply(totalPFWages))
+	charge = cfg.Rounding.Share(cfg.AdminChargesRateBP, totalPFWages)
 	if cfg.AdminChargesMinimum > 0 && charge < cfg.AdminChargesMinimum {
 		note = fmt.Sprintf(
 			"The administrative charge works out at %s on provident fund wages of %s, which is "+
@@ -233,6 +236,6 @@ func AdminCharges(cfg EPFConfig, totalPFWages Paise, contributingMembers int, ha
 			charge, totalPFWages, cfg.AdminChargesMinimum, VerifyNotice)
 		charge = cfg.AdminChargesMinimum
 	}
-	edliCharge = cfg.Rounding.Round(cfg.EDLIAdminChargesRateBP.Apply(totalPFWages))
+	edliCharge = cfg.Rounding.Share(cfg.EDLIAdminChargesRateBP, totalPFWages)
 	return charge, edliCharge, note
 }

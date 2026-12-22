@@ -322,14 +322,18 @@ type OutdatedPost struct {
 }
 
 // OutdatedPosts finds posted months worked out on the old wage definition or
-// the old ceiling after they had been replaced. It judges by the figures in the
-// payslip, so a special allowance nobody has marked cannot be seen here.
+// the old ceiling after they had been replaced, and staff left out of the fund
+// after the new ceiling took them in. It judges by the figures in the payslip,
+// so a special allowance nobody has marked cannot be seen here.
 func (r *Register) OutdatedPosts(cfg Config) []OutdatedPost {
 	out := []OutdatedPost{}
 	for _, run := range r.Runs {
 		codes := []string{}
 		for _, line := range run.Result.Lines {
-			if line.onOldRules(cfg) {
+			// Somebody since taken off the register is judged by the payslip alone.
+			employee, _ := r.Find(line.Code)
+			if line.onOldRules(cfg, employee) ||
+				(cfg.EPF.Enabled && run.Result.Establishment.PFCode != "" && line.leftOutOfFund(employee)) {
 				codes = append(codes, line.Code)
 			}
 		}
@@ -340,17 +344,39 @@ func (r *Register) OutdatedPosts(cfg Config) []OutdatedPost {
 	return out
 }
 
-func (p Payslip) onOldRules(cfg Config) bool {
+// fullMonth takes a part month's wages back to a whole month's, which is what the
+// limits are held against.
+func (p Payslip) fullMonth(wages Paise) Paise {
+	if p.PaidDays <= 0 {
+		return wages
+	}
+	return wages * Paise(p.MonthDays) / Paise(p.PaidDays)
+}
+
+// underNewCeiling reports whether the month has days on the new ceiling in it for
+// this employee: somebody who left before it began was rightly on the old one.
+func (p Payslip) underNewCeiling(e Employee) bool {
+	return !p.Month.Last().Before(NewEPFCeilingFrom) && (e.LeftOn.Zero() || !e.LeftOn.Before(NewEPFCeilingFrom))
+}
+
+func (p Payslip) leftOutOfFund(e Employee) bool {
+	wages, _ := halfTest(p.PFWagesEarned, p.GrossEarned)
+	wages = p.fullMonth(wages)
+	return !p.EPF.Applicable && p.underNewCeiling(e) && wages > oldEPFCeiling && wages <= newEPFCeiling
+}
+
+func (p Payslip) onOldRules(cfg Config, e Employee) bool {
 	wages := p.PFWagesEarned
 	if uniformWages(p.Month) {
 		wages, _ = halfTest(p.PFWagesEarned, p.GrossEarned)
-		ceiling := cfg.ESI.WageCeiling
+		ceiling := cfg.ESI.ceilingFor(e)
 		if p.ESI.Covered && p.ESI.Wages != wages {
 			return true
 		}
 		// WageNotes is only on payslips worked out on the new definition, which
 		// have had their insurance cover decided on it already.
-		if !p.ESI.Covered && p.WageNotes == nil && p.ESI.Wages > ceiling && wages <= ceiling && cfg.ESI.Enabled {
+		if !p.ESI.Covered && p.WageNotes == nil && !e.ExcludeFromESI && p.ESI.Wages > ceiling &&
+			p.fullMonth(wages) <= ceiling && cfg.ESI.Enabled {
 			return true
 		}
 		if p.EPF.Applicable && wages > p.PFWagesEarned && p.EPF.PFWages == p.PFWagesEarned {
@@ -359,6 +385,6 @@ func (p Payslip) onOldRules(cfg Config) bool {
 	}
 	// Only the old ceiling can hold a whole month's fund wage at exactly 15,000
 	// once wages are above it and the new ceiling has begun.
-	return p.EPF.Applicable && !p.Month.Last().Before(NewEPFCeilingFrom) && wages > oldEPFCeiling &&
+	return p.EPF.Applicable && p.underNewCeiling(e) && wages > oldEPFCeiling &&
 		(p.EPF.PFWages == oldEPFCeiling || p.EPF.EPSWages == oldEPFCeiling || p.EPF.EDLIWages == oldEPFCeiling)
 }

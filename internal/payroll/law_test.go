@@ -368,6 +368,82 @@ func TestPostedMonthsKeepTheirFiguresAndAreNamed(t *testing.T) {
 	}
 }
 
+// Months posted by the version before the change: who is named, and who is not.
+func TestWhoIsNamedInAMonthPostedBeforeTheChange(t *testing.T) {
+	_, old := savedBefore(t)
+	left := member("LEFT", Rupees(50000), 0, 0, 0) // 16,666.67 for ten days, rightly on 15,000
+	left.LeftOn = NewDate(2026, time.September, 10)
+	out := member("OUT", Rupees(20000), 0, 0, 0)
+	out.EPFMember, out.EPSMember = false, false
+	above := member("ABOVE", Rupees(26000), 0, 0, 0) // 23,400 with three unpaid days, and still above
+	above.EPFMember, above.EPSMember = false, false
+	r, _ := testRegister(t, left, out, above)
+	september, october := NewMonth(2026, time.September), NewMonth(2026, time.October)
+	for _, m := range []Month{august, september} {
+		if _, err := r.Post(old, m, []MonthlyInput{{Code: "ABOVE", LOPDays: 3}}, m.Last()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []OutdatedPost{{Month: september, Codes: []string{"OUT"}}}
+	if got := r.OutdatedPosts(DefaultConfig()); !reflect.DeepEqual(got, want) {
+		t.Errorf("named: %+v, want %+v", got, want)
+	}
+	run, err := r.Compute(DefaultConfig(), october, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !warned(run, "does not change the months already posted, September 2026:") {
+		t.Errorf("October does not say September is still owed: %v", run.Warnings)
+	}
+	// The remittance sheet of the posted month may state the rule, not claim it was used.
+	posted, _ := r.PostedRunFor(september)
+	if notes := strings.Join(BuildChallan(DefaultConfig(), posted.Result).Notes, " "); strings.Contains(notes, "worked out in two") {
+		t.Errorf("figures on one ceiling are called two: %s", notes)
+	}
+}
+
+// The higher limit for a disability decides whether somebody was wrongly left out.
+func TestADisabledEmployeeLeftOutOfInsuranceIsNamed(t *testing.T) {
+	_, old := savedBefore(t)
+	disabled := member("DIS", Rupees(22000), 0, Rupees(5000), 0)
+	disabled.HasDisability = true
+	r, _ := testRegister(t, disabled, member("ABLE", Rupees(22000), 0, Rupees(5000), 0))
+	if _, err := r.Post(old, august, nil, august.Last()); err != nil {
+		t.Fatal(err)
+	}
+	// The saved payslip of the version before carried no note on wages, and held the limit against all the pay.
+	for i := range r.Runs[0].Result.Lines {
+		line := &r.Runs[0].Result.Lines[i]
+		line.WageNotes, line.ESI = nil, ESIResult{Wages: Rupees(27000)}
+	}
+	want := []OutdatedPost{{Month: august, Codes: []string{"DIS"}}}
+	if got := r.OutdatedPosts(DefaultConfig()); !reflect.DeepEqual(got, want) {
+		t.Errorf("named: %+v, want %+v", got, want)
+	}
+}
+
+func TestTheEmployersPensionLimitIsSaidNotToBeChecked(t *testing.T) {
+	e := member("A", Rupees(150000), 0, 0, 0)
+	e.Declarations.EmployerNPSMonthly = Rupees(50000)
+	line := lineFor(t, compute(t, NewMonth(2026, time.April), nil, e), "A")
+	if notes := strings.Join(line.Tax.Notes, " "); !strings.Contains(notes, "14 per cent of salary") {
+		t.Errorf("nothing says the limit is unchecked: %q", notes)
+	}
+}
+
+func TestAPayslipSaysWhichCeilingItIsOn(t *testing.T) {
+	e := member("A", Rupees(20000), 0, 0, 0)
+	for m, want := range map[Month]string{
+		august:                         "above the ceiling of 15,000.00",
+		NewMonth(2026, time.September): "15,000.00 for 16 days, then 25,000.00 for 14 days",
+		NewMonth(2026, time.October):   "within the ceiling of 25,000.00",
+	} {
+		if notes := strings.Join(lineFor(t, compute(t, m, nil, e), "A").EPF.Notes, " "); !strings.Contains(notes, want) {
+			t.Errorf("%s: %q does not say %q", m.Label(), notes, want)
+		}
+	}
+}
+
 func sameValues(t *testing.T, path string, was, is any) {
 	t.Helper()
 	switch old := was.(type) {

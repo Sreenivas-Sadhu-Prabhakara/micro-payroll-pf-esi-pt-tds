@@ -10,8 +10,8 @@ micro and small businesses. Explainer:
 <https://sreenivas-sadhu-prabhakara.github.io/micro-payroll-pf-esi-pt-tds/>
 
 > **Every rate, wage ceiling, threshold and slab in this tool is a parameter in a config file you own and
-> edit. Only two things are fixed in the programme: the one-half test in the definition of wages, and the dates
-> on which one law replaced another. Verify every one against the current circular for the
+> edit. Only three things are fixed in the programme: the one-half test in the definition of wages, the 26 days
+> that turn monthly pay into a daily wage, and the dates on which one law replaced another. Verify every one against the current circular for the
 > month you are paying.** The figures shipped are the ones the tool was written against, each labelled with
 > the instrument it came from. Rates move, ceilings are renotified, and the Finance Act rewrites the slabs
 > every year. The only correct figure is the one in force for the month you are paying.
@@ -76,9 +76,9 @@ Every citation below is to a named instrument. Where this tool is not confident 
 | Deposit-linked insurance | **Employees' Deposit Linked Insurance Scheme, 2026**; the 1976 Scheme before 29 June 2026 | Employer contribution at your rate on the insurance wage, with its own ceiling | [Schemes of 2026](https://assets.kpmg.com/content/dam/kpmgsites/in/pdf/2026/07/KPMG-Flash-News-New-Social-Security-Schemes-2026.pdf) |
 | Administrative charges | 0.5 per cent of fund wages, at least ₹500 a month; **₹75 a month with no contributing member** | Your rate on the establishment's total fund wages with your monthly minimum, or the fixed charge when there is a provident fund code and nobody contributed | [EPFO FAQ, Q13](https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf) |
 | State insurance rates | **Social Security (Central) Rules, 2026, rule 19**: 0.75 and 3.25 per cent, as under the 1950 Rules | Applies your employee and employer rates to the month's wages | [Rules](https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf) |
-| Who is covered | **S.O. 6339(E)**, from 21 November 2026: ₹21,000, and ₹25,000 for an employee with a disability, as under the 1950 Rules | Coverage decided on the regular monthly wages, without overtime, bonus or arrears; the limit does not cap the contribution | [Limit](https://teamleaseregtech.com/updates/article/61528/mole-issued-revision-of-esi-wage-ceiling/) |
+| Who is covered | **S.O. 6339(E)**, from 21 November 2026: ₹21,000, and ₹25,000 for an employee with a disability, as under the 1950 Rules | Coverage decided on the wages of an ordinary full month: overtime, bonus and arrears do not end it, and unpaid days or a late start do not bring anybody under the limit. The limit does not cap the contribution. That is this tool's reading of a limit set "a month" and of section 2(88), which counts what would be payable if the terms were fulfilled; no official example of a part month was found | [Limit](https://teamleaseregtech.com/updates/article/61528/mole-issued-revision-of-esi-wage-ceiling/) |
 | Coverage through a contribution period | Contribution periods 1 April–30 September and 1 October–31 March, unchanged under the Code | An employee covered earlier in the period who crosses the limit goes on contributing to the end of it | [Periods](https://calcguru.in/esi-contribution-period-wage-ceiling-crossed/) (secondary source) |
-| The lowest-paid pay nothing | An average daily wage of ₹176 or less, as under rule 52 of the 1950 Rules | Exempts the employee's own share at or below your figure; the employer's share is still payable in full | [Rules](https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf) |
+| The lowest-paid pay nothing | An average daily wage of ₹176 or less, as under rule 52 of the 1950 Rules. For monthly pay it is a full month's wages divided by 26: **Social Security (Central) Rules, 2026, rule 2(1)(h)** | Exempts the employee's own share at or below your figure, which is ₹4,576 a month; the employer's share is still payable in full | [Rules](https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf) |
 | Professional tax — the power to levy | **Article 276 of the Constitution of India** | The levy is a state's own; the tool applies the schedule you enter | — |
 | Professional tax — the ceiling | **Article 276(2)**: two thousand five hundred rupees per person per year | Holds the year's total to your ceiling and says on the payslip when it has bitten | — |
 
@@ -112,6 +112,10 @@ the pay, and charged nothing in a month with no contributing member.
 - **Fill in how much of each person's other allowances counts as wages.** A special allowance does; conveyance
   does not. Until you say, none of it is counted and each run reminds you.
 - **November 2025** is run on the old rules as a whole, although the new definition began on the 21st.
+- **Look at months with unpaid days or a late start.** The first version held the ₹21,000 insurance limit against
+  the part month's pay, so somebody above the limit could be charged, and then kept in cover to the end of the
+  period. It also divided by the days in the month instead of 26, so somebody on ₹4,577 to ₹5,456 a month, or a new
+  joiner's first few days, could be let off the employee's share. The tool does not list these months for you.
 
 ### What is deliberately **not** in this tool
 
@@ -181,6 +185,12 @@ binary float anywhere in the arithmetic.
   computation is not here.
 - **No gratuity, no bonus under the Code on Wages, 2019, no leave encashment, no final settlement.** A
   bonus you pay is an amount you type in; the tool does not work out whether one is due.
+- **The one-half test uses the pay you type in.** It leaves out reimbursements and the employer's own provident
+  fund contribution, which are on the Code's list of excluded items. Ask your adviser if either is large.
+- **No check on the employer's pension contribution.** Section 124 allows it up to 14 per cent of salary in the new
+  regime and 10 per cent in the old one. The payslip says so; the tool deducts what you enter.
+- **The employer's insurance share for a person with a disability is shown in full.** Rule 19(2) of the Social
+  Security (Central) Rules, 2026 lets the Central Government bear it for up to three years. Ask your ESIC office.
 - **It does not know anybody's age.** Pension contributions stop at 58: take the employee out of the pension
   scheme yourself when they reach it.
 - **No labour welfare fund, no state-specific levy beyond professional tax.**

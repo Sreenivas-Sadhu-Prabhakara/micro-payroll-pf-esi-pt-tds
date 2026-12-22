@@ -191,6 +191,7 @@
         + "contribution period " + run.esiPeriod;
     byId("remit-month").textContent = run.monthLabel || "";
 
+    drawOldRules();
     drawTotals();
     drawWarnings();
     drawInputs();
@@ -205,6 +206,27 @@
     var month = currentMonth();
     byId("download-ecr").href = "/api/ecr?month=" + encodeURIComponent(month);
     byId("download-csv").href = "/api/payroll.csv?month=" + encodeURIComponent(month);
+  }
+
+  // drawOldRules marks a posted month's payslips and remittances when their figures
+  // come from rules that had been replaced by then.
+  function drawOldRules() {
+    var post = ((state && state.outdatedPosts) || []).filter(function (item) { return item.month === run.month; })[0];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-old-rules]"), function (note) {
+      note.hidden = !(run.posted && post);
+      note.textContent = note.hidden ? "" : "Posted on rules that had already been replaced, for " + post.codes.join(", ")
+        + ". These are the figures as you posted them, not what the law asks for now. Run the month has the details.";
+    });
+  }
+
+  // On a phone the wide tables stack each row, and every cell shows its column's name.
+  function labelCells(id) {
+    var heads = byId(id).querySelectorAll("thead th");
+    Array.prototype.forEach.call(byId(id).querySelectorAll("tbody tr"), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        cell.setAttribute("data-label", heads[i] ? heads[i].textContent : "");
+      });
+    });
   }
 
   function drawTotals() {
@@ -284,6 +306,7 @@
       });
       body.appendChild(tr);
     });
+    labelCells("inputs-table");
   }
 
   /* ---------- payslips ---------- */
@@ -557,6 +580,7 @@
       row.forEach(function (cell) { tr.appendChild(el("td", null, cell)); });
       body.appendChild(tr);
     });
+    labelCells("ecr-table");
   }
 
   /* ---------- staff ---------- */
@@ -615,6 +639,7 @@
       tr.appendChild(actions);
       body.appendChild(tr);
     });
+    labelCells("staff-table");
   }
 
   var payFields = {
