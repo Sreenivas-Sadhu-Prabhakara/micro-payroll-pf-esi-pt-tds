@@ -23,32 +23,37 @@ const (
 
 // Pay is the monthly pay structure, in the components the statutes care about.
 //
-// The split is not cosmetic. Provident fund is computed on "basic wages" as
-// defined by section 2(b) of the Employees' Provident Funds and Miscellaneous
-// Provisions Act, 1952 together with dearness allowance and retaining
-// allowance, and that definition expressly leaves out house rent allowance.
-// State insurance is computed on wages as defined by section 2(22) of the
-// Employees' State Insurance Act, 1948, which is much wider. So the same
-// employee has two different wage figures in the same month, and the only way
-// to get both right is to hold the components separately.
+// The split is not cosmetic. Provident fund and state insurance are computed on
+// wages as section 2(88) of the Code on Social Security, 2020 defines them:
+// all pay, less a list of excluded items such as house rent allowance,
+// conveyance and overtime, with whatever part of those is above half of all the
+// pay added back. For months to November 2025 the fund went on basic, dearness
+// and retaining allowance and insurance on the whole pay. Neither can be worked
+// out unless the components are held separately.
 type Pay struct {
 	Basic              Paise `json:"basic"`
 	DearnessAllowance  Paise `json:"dearnessAllowance"`
 	RetainingAllowance Paise `json:"retainingAllowance"`
 	HouseRentAllowance Paise `json:"houseRentAllowance"`
 	OtherAllowances    Paise `json:"otherAllowances"`
+
+	// OtherAllowancesAsWages is how much of the other allowances counts as
+	// wages because it is on no list of excluded items: a special allowance
+	// does, a conveyance allowance does not. Missing means nobody has said, and
+	// the run asks; nought means none of it.
+	OtherAllowancesAsWages *Paise `json:"otherAllowancesAsWages,omitempty"`
+}
+
+func (p Pay) allowancesAsWages() Paise {
+	if p.OtherAllowancesAsWages == nil {
+		return 0
+	}
+	return *p.OtherAllowancesAsWages
 }
 
 // Gross is the whole monthly pay.
 func (p Pay) Gross() Paise {
 	return p.Basic + p.DearnessAllowance + p.RetainingAllowance + p.HouseRentAllowance + p.OtherAllowances
-}
-
-// PFWages is basic wages plus dearness allowance plus retaining allowance —
-// the base provident fund is computed on, with house rent allowance left out
-// as section 2(b) leaves it out.
-func (p Pay) PFWages() Paise {
-	return p.Basic + p.DearnessAllowance + p.RetainingAllowance
 }
 
 func (p Pay) validate() error {
@@ -67,6 +72,13 @@ func (p Pay) validate() error {
 				"amounts are in rupees, not paise", label, amount)
 		}
 	}
+	if err := nonNegative("the part of the other allowances that counts as wages", p.allowancesAsWages()); err != nil {
+		return err
+	}
+	if p.allowancesAsWages() > p.OtherAllowances {
+		return fmt.Errorf("%s of the other allowances is marked as wages, but they come to %s",
+			p.allowancesAsWages(), p.OtherAllowances)
+	}
 	if p.Gross() == 0 {
 		return fmt.Errorf("the monthly pay is nought; at least one component is needed")
 	}
@@ -78,12 +90,14 @@ func (p Pay) validate() error {
 func amount(p Paise) Paise { return p }
 
 // Declarations are what the employee has told the employer about their income
-// and their savings, which section 192 lets the employer take into account
-// when estimating the year's tax.
+// and their savings, which the employer takes into account when estimating the
+// year's tax.
 //
-// Section 192(2B) and rule 26C of the Income-tax Rules, 1962 are the route:
-// the employee furnishes the particulars of other income and of a loss from
-// house property in Form 12BB, and the employer takes them into the estimate.
+// From April 2026 section 392(4) and (5) of the Income-tax Act, 2025 are the
+// route: Form 122 (rule 204) for salary from another employer, other income and
+// a loss from house property, and Form 124 (rule 205) for claims such as
+// savings. Before that it was section 192(2) and (2B) of the 1961 Act and
+// Forms 12B and 12BB.
 // Nothing here is verified by this tool or by the employer — it is a
 // declaration, and the payslip says so.
 type Declarations struct {
@@ -96,24 +110,22 @@ type Declarations struct {
 
 	// HousePropertyLoss is a declared loss from house property — in practice
 	// the interest on a housing loan — to be set off against salary. The
-	// set-off against other heads is limited by section 71(3A).
+	// set-off against other heads is limited; the limit is in the rate file.
 	HousePropertyLoss Paise `json:"housePropertyLoss"`
 
 	// OtherIncome is income under another head the employee has declared so
-	// that tax on it is deducted from salary. Section 192(2B) allows it to be
-	// taken in; it cannot reduce the tax below the tax on the salary alone.
+	// that tax on it is deducted from salary. It cannot reduce the tax below the tax on the salary alone.
 	OtherIncome Paise `json:"otherIncome"`
 
 	// PreviousEmployerSalary and PreviousEmployerTDS come from the statement
-	// an employee who changed jobs during the year furnishes under section
-	// 192(2). Without them the new employer applies the slabs a second time
+	// an employee who changed jobs during the year furnishes. Without them the new employer applies the slabs a second time
 	// from the bottom and under-deducts.
 	PreviousEmployerSalary Paise `json:"previousEmployerSalary"`
 	PreviousEmployerTDS    Paise `json:"previousEmployerTDS"`
 
 	// EmployerNPSMonthly is the employer's own contribution to a pension
-	// scheme referred to in section 80CCD, deductible under section 80CCD(2)
-	// in both regimes where the regime allows it.
+	// scheme, deductible under section 124 (80CCD(2) of the 1961 Act) in both
+	// regimes where the regime allows it.
 	EmployerNPSMonthly Paise `json:"employerNPSMonthly"`
 }
 
@@ -151,8 +163,7 @@ type Employee struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
 
-	// PAN is the permanent account number. Section 206AA requires tax to be
-	// deducted at a higher rate where the deductee has not furnished one; this
+	// PAN is the permanent account number. The law requires tax to be deducted at a higher rate where the deductee has not furnished one; this
 	// tool does not apply that higher rate, it warns that the number is
 	// missing. Set HigherRateNoPAN to apply a rate the employer has been told
 	// to apply.
@@ -174,6 +185,12 @@ type Employee struct {
 	// provident fund with the whole employer share going to the fund.
 	EPFMember bool `json:"epfMember"`
 	EPSMember bool `json:"epsMember"`
+
+	// EPFFrom and EPSFrom are the days membership began, for somebody taken in
+	// while already on the payroll, as staff on 15,001 to 25,000 rupees were on
+	// 17 September 2026. Blank means for as long as they have been employed.
+	EPFFrom Date `json:"epfFrom"`
+	EPSFrom Date `json:"epsFrom"`
 
 	// ContributeOnFullWage pays provident fund on the whole wage rather than
 	// on the capped wage, which an employer and employee may agree to.
@@ -249,6 +266,12 @@ func (e Employee) Validate(cfg Config) error {
 	}
 	if err := e.LeftOn.Validate(); err != nil {
 		return fmt.Errorf("employee %s, date of leaving: %w", e.Code, err)
+	}
+	if err := e.EPFFrom.Validate(); err != nil {
+		return fmt.Errorf("employee %s, in the provident fund from: %w", e.Code, err)
+	}
+	if err := e.EPSFrom.Validate(); err != nil {
+		return fmt.Errorf("employee %s, in the pension scheme from: %w", e.Code, err)
 	}
 	if !e.JoinedOn.Zero() && !e.LeftOn.Zero() && e.LeftOn.Before(e.JoinedOn) {
 		return fmt.Errorf("employee %s left on %s, before they joined on %s", e.Code, e.LeftOn, e.JoinedOn)
@@ -368,18 +391,17 @@ type MonthlyInput struct {
 	// should enter the equivalent number of calendar days.
 	LOPDays int `json:"lopDays"`
 
-	// Bonus, Arrears and Overtime are paid this month and are part of wages
-	// for state insurance and part of salary for tax. Whether they are part of
-	// provident fund wages depends on what they are, so PFEligibleExtras says
-	// how much of them is.
+	// Bonus, Arrears and Overtime are paid this month and are part of salary
+	// for tax. Whether they are part of wages depends on what they are, so
+	// PFEligibleExtras says how much of them is.
 	Bonus    Paise `json:"bonus"`
 	Arrears  Paise `json:"arrears"`
 	Overtime Paise `json:"overtime"`
 
-	// PFEligibleExtras is how much of the extras above counts as provident
-	// fund wages. Overtime is expressly outside basic wages under section 2(b)
-	// of the 1952 Act; arrears of basic pay are inside it. The tool cannot tell
-	// which is which, so the employer says.
+	// PFEligibleExtras is how much of the extras above counts as wages: for the
+	// provident fund, and from December 2025 for state insurance too. Overtime
+	// is on the list of excluded items; arrears of basic pay are not. The tool
+	// cannot tell which is which, so the employer says.
 	PFEligibleExtras Paise `json:"pfEligibleExtras"`
 
 	// Reimbursements are paid with the salary but are not wages and not
@@ -420,7 +442,7 @@ func (i MonthlyInput) validate(m Month) error {
 		}
 	}
 	if extras := i.Bonus + i.Arrears + i.Overtime; i.PFEligibleExtras > extras {
-		return fmt.Errorf("employee %s: %s of the extras is marked as provident fund wages but the "+
+		return fmt.Errorf("employee %s: %s of the extras is marked as wages but the "+
 			"extras come to %s", i.Code, i.PFEligibleExtras, extras)
 	}
 	if len(i.Note) > MaxTextLen {

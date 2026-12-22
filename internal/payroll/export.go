@@ -140,7 +140,7 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 	t := run.Totals
 	out := Challan{
 		Month:         run.MonthLabel,
-		Quarter:       run.Quarter,
+		Quarter:       QuarterOf(run.Month).Label(),
 		ESIPeriod:     run.ESIPeriod,
 		Establishment: run.Establishment,
 		EPF:           []ChallanLine{},
@@ -150,6 +150,15 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 		Notes:         []string{},
 	}
 
+	law := TaxLawFor(run.Month)
+	if t.PFMembers == 0 && run.AdminNote != "" {
+		if t.AdminCharges != 0 {
+			out.EPF = append(out.EPF, ChallanLine{Label: "Administrative charges", Amount: t.AdminCharges,
+				Note: "fixed charge for a month with no contributing member"})
+			out.EPFTotal = t.EPFChallanTotal()
+		}
+		out.Notes = append(out.Notes, run.AdminNote)
+	}
 	if t.PFMembers > 0 {
 		out.EPF = append(out.EPF,
 			ChallanLine{Label: "Provident fund — employees' share", Amount: t.EPFEmployee + t.EPFVoluntary,
@@ -157,9 +166,9 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 			ChallanLine{Label: "Provident fund — employer's share", Amount: t.EPFEmployerPF,
 				Note: "the employer's contribution less the pension share"},
 			ChallanLine{Label: "Pension scheme — employer's share", Amount: t.EPFEmployerEPS,
-				Note: "Employees' Pension Scheme, 1995"},
+				Note: pensionSchemeName(run.Month)},
 			ChallanLine{Label: "Deposit linked insurance", Amount: t.EDLI,
-				Note: "Employees' Deposit Linked Insurance Scheme, 1976"},
+				Note: insuranceSchemeName(run.Month)},
 			ChallanLine{Label: "Administrative charges", Amount: t.AdminCharges,
 				Note: fmt.Sprintf("%s per cent of provident fund wages of %s, minimum %s a month",
 					cfg.EPF.AdminChargesRateBP.Percent(), t.PFWages, cfg.EPF.AdminChargesMinimum)},
@@ -171,6 +180,10 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 		out.EPFTotal = t.EPFChallanTotal()
 		if run.AdminNote != "" {
 			out.Notes = append(out.Notes, run.AdminNote)
+		}
+		if run.Month == NewEPFCeilingFrom.MonthOf() {
+			out.Notes = append(out.Notes, "September 2026 is one return, with the contribution worked out in two "+
+				"parts: days 1 to 16 under the old ceiling and 17 to 30 under the new one.")
 		}
 	}
 
@@ -196,11 +209,16 @@ func BuildChallan(cfg Config, run RunResult) Challan {
 
 	if t.TDS != 0 {
 		out.TDS = append(out.TDS, ChallanLine{
-			Label:  "Tax deducted from salary, section 192",
+			Label:  "Tax deducted from salary, section " + law.SalaryTDS,
 			Amount: t.TDS,
-			Note: fmt.Sprintf("to be reported in the quarterly statement for %s; Form 24Q under "+
-				"rule 31A of the Income-tax Rules, 1962", run.Quarter),
+			Note: fmt.Sprintf("to be reported in the quarterly statement for %s; %s; the employee's "+
+				"certificate is %s", QuarterOf(run.Month).Label(), law.Return, law.Certificate),
 		})
+		if run.Month == NewTaxActFrom.MonthOf().Add(-1) {
+			out.Notes = append(out.Notes, "This tool takes a month's salary as paid in that month. Salary for "+
+				"March 2026 paid on or after 1 April 2026 falls under the Income-tax Act, 2025: section 392 and "+
+				"Form 138, not section 192 and Form 24Q.")
+		}
 		out.TDSTotal = t.TDS
 	}
 
@@ -270,6 +288,7 @@ func employeeCSVHeader() []string {
 		"regime", "section_80c", "section_80ccd1b", "section_80d", "other_chapter_via",
 		"house_property_loss", "other_income", "previous_employer_salary", "previous_employer_tds",
 		"employer_nps_monthly", "note",
+		"epf_from", "eps_from", "other_allowances_as_wages",
 	}
 }
 
@@ -292,6 +311,7 @@ func WriteEmployeesCSV(w io.Writer, r *Register) error {
 			e.Declarations.HousePropertyLoss.Plain(), e.Declarations.OtherIncome.Plain(),
 			e.Declarations.PreviousEmployerSalary.Plain(), e.Declarations.PreviousEmployerTDS.Plain(),
 			e.Declarations.EmployerNPSMonthly.Plain(), e.Note,
+			e.EPFFrom.String(), e.EPSFrom.String(), optionalPlain(e.Pay.OtherAllowancesAsWages),
 		}
 		if err := out.Write(row); err != nil {
 			return err
@@ -299,6 +319,14 @@ func WriteEmployeesCSV(w io.Writer, r *Register) error {
 	}
 	out.Flush()
 	return out.Error()
+}
+
+// optionalPlain writes a figure nobody has given as a blank, not as nought.
+func optionalPlain(p *Paise) string {
+	if p == nil {
+		return ""
+	}
+	return p.Plain()
 }
 
 // ReadEmployeesCSV reads a register back. A row that cannot be read produces a
@@ -373,6 +401,19 @@ func employeeFromRow(field func(string) string) (Employee, error) {
 	}
 	if e.LeftOn, err = ParseDate(field("left_on")); err != nil {
 		return Employee{}, fmt.Errorf("left_on: %w", err)
+	}
+	if e.EPFFrom, err = ParseDate(field("epf_from")); err != nil {
+		return Employee{}, fmt.Errorf("epf_from: %w", err)
+	}
+	if e.EPSFrom, err = ParseDate(field("eps_from")); err != nil {
+		return Employee{}, fmt.Errorf("eps_from: %w", err)
+	}
+	if field("other_allowances_as_wages") != "" {
+		value, err := money("other_allowances_as_wages")
+		if err != nil {
+			return Employee{}, err
+		}
+		e.Pay.OtherAllowancesAsWages = &value
 	}
 	for name, target := range map[string]*Paise{
 		"basic":                    &e.Pay.Basic,

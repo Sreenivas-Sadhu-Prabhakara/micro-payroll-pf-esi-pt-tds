@@ -187,7 +187,7 @@
     byId("month-status").textContent = run.posted
       ? "Posted on " + run.postedOn + ". Frozen — the payslips below are the ones that were issued."
       : "Not posted. " + run.monthDays + " days in " + run.monthLabel + " · "
-        + "financial year " + run.financialYear + " · " + run.quarter + " · "
+        + run.law.yearName + " " + run.financialYear + " · " + run.quarter + " · "
         + "contribution period " + run.esiPeriod;
     byId("remit-month").textContent = run.monthLabel || "";
 
@@ -313,7 +313,7 @@
     if (line.epf.voluntaryShare) rows.push({ label: "Voluntary provident fund", amount: line.epf.voluntaryShare });
     if (line.esi.employeeShare) rows.push({ label: "State insurance — employee", amount: line.esi.employeeShare });
     if (line.pt.amount) rows.push({ label: "Professional tax", amount: line.pt.amount });
-    if (line.tax.thisMonth) rows.push({ label: "Tax at source, section 192", amount: line.tax.thisMonth });
+    if (line.tax.thisMonth) rows.push({ label: "Tax at source, section " + run.law.salaryTDS, amount: line.tax.thisMonth });
     if (line.otherDeductions) rows.push({ label: "Other deductions", amount: line.otherDeductions });
     return rows;
   }
@@ -329,6 +329,13 @@
 
   function workingDetails(line) {
     var box = el("div");
+
+    if ((line.wageNotes || []).length) {
+      var wages = el("details");
+      wages.appendChild(el("summary", null, "Wages for provident fund and state insurance"));
+      appendNotes(wages, line.wageNotes);
+      box.appendChild(wages);
+    }
 
     var epf = el("details");
     epf.appendChild(el("summary", null, "Provident fund, pension and insurance"));
@@ -347,8 +354,7 @@
     esi.appendChild(el("summary", null, "State insurance"));
     esi.appendChild(el("p", null, line.esi.covered
       ? "Covered in the contribution period " + line.esi.periodLabel + ", on wages of "
-        + rupees(line.esi.wages) + ". A covered employee contributes on the whole wage: the limit "
-        + "decides coverage, it does not cap the contribution."
+        + rupees(line.esi.wages) + ". The limit decides who is covered; it does not cap the contribution."
       : "Not covered — " + line.esi.reason + "."));
     appendNotes(esi, line.esi.notes);
     box.appendChild(esi);
@@ -372,14 +378,15 @@
 
   function taxDetails(tax) {
     var node = el("details");
-    node.appendChild(el("summary", null, "Tax at source — the section 192 working"));
+    node.appendChild(el("summary", null, "Tax at source — the working, section " + run.law.salaryTDS));
     if (!tax.computed) {
       node.appendChild(el("p", "reason", tax.reason));
       return node;
     }
     node.appendChild(el("p", null,
-      tax.regimeLabel + ". Financial year " + tax.financialYear
-      + ", assessment year " + tax.assessmentYear + ", " + tax.monthsRemaining
+      tax.regimeLabel + ". For " + run.law.yearName + " " + tax.financialYear
+      + (tax.assessmentYear && run.law.yearName !== "tax year" ? ", assessment year " + tax.assessmentYear : "")
+      + ", " + tax.monthsRemaining
       + " month" + (tax.monthsRemaining === 1 ? "" : "s") + " of it left including this one."));
     if (tax.regimeSource) node.appendChild(el("p", "src", tax.regimeSource));
 
@@ -388,9 +395,9 @@
       { label: "This month", amount: tax.salaryThisMonth },
       { label: "Projected for the rest of the year", amount: tax.salaryProjected }
     ];
-    if (tax.previousEmployerSalary) rows.push({ label: "Previous employer, section 192(2)", amount: tax.previousEmployerSalary });
-    rows.push({ label: "Standard deduction, section 16(ia)", amount: -tax.standardDeduction });
-    if (tax.professionalTax) rows.push({ label: "Professional tax, section 16(iii)", amount: -tax.professionalTax });
+    if (tax.previousEmployerSalary) rows.push({ label: "Previous employer, section " + run.law.previousEmployer, amount: tax.previousEmployerSalary });
+    rows.push({ label: "Standard deduction, section " + run.law.standardDeduction, amount: -tax.standardDeduction });
+    if (tax.professionalTax) rows.push({ label: "Professional tax, section " + run.law.professionalTax, amount: -tax.professionalTax });
     if (tax.otherIncome) rows.push({ label: "Other income declared", amount: tax.otherIncome });
     if (tax.housePropertySetOff) rows.push({ label: "Loss from house property set off", amount: -tax.housePropertySetOff });
     (tax.chapterVIADetail || []).forEach(function (item) {
@@ -578,7 +585,6 @@
       var pay = employee.pay || {};
       var gross = (pay.basic || 0) + (pay.dearnessAllowance || 0) + (pay.retainingAllowance || 0)
         + (pay.houseRentAllowance || 0) + (pay.otherAllowances || 0);
-      var pfWages = (pay.basic || 0) + (pay.dearnessAllowance || 0) + (pay.retainingAllowance || 0);
       var tr = el("tr");
       tr.appendChild(el("td", "mono", employee.code));
       var who = el("td", "who", employee.name);
@@ -587,7 +593,7 @@
       else if (employee.leftOn) who.appendChild(el("small", null, "left " + employee.leftOn));
       tr.appendChild(who);
       tr.appendChild(num(rupees(gross)));
-      tr.appendChild(num(rupees(pfWages)));
+      tr.appendChild(num(rupees((state.wages || {})[employee.code])));
       tr.appendChild(el("td", "mono", employee.pan || "—"));
       tr.appendChild(el("td", "mono", employee.uan || "—"));
       tr.appendChild(el("td", null, employee.epfMember ? (employee.epsMember ? "fund + pension" : "fund only") : "outside"));
@@ -633,6 +639,10 @@
     byId("e-left").value = employee.leftOn || "";
     byId("e-regime").value = (employee.declarations && employee.declarations.regime) || "";
     byId("e-pt").value = employee.ptScheduleKey || "";
+    byId("e-epffrom").value = employee.epfFrom || "";
+    byId("e-epsfrom").value = employee.epsFrom || "";
+    var asWages = (employee.pay || {}).otherAllowancesAsWages;
+    byId("e-otherwages").value = asWages === undefined || asWages === null ? "" : money(asWages);
     byId("e-vpf").value = employee.voluntaryPFRateBP ? percent(employee.voluntaryPFRateBP) : "";
     byId("e-note").value = employee.note || "";
     Object.keys(payFields).forEach(function (id) {
@@ -655,7 +665,8 @@
 
   function clearEmployeeForm() {
     byId("staff-form-title").textContent = "Add an employee";
-    ["e-code", "e-name", "e-pan", "e-uan", "e-esic", "e-joined", "e-left", "e-vpf", "e-note"]
+    ["e-code", "e-name", "e-pan", "e-uan", "e-esic", "e-joined", "e-left", "e-vpf", "e-note",
+      "e-epffrom", "e-epsfrom", "e-otherwages"]
       .forEach(function (id) { byId(id).value = ""; });
     Object.keys(payFields).forEach(function (id) { byId(id).value = ""; });
     Object.keys(declFields).forEach(function (id) { byId(id).value = ""; });
@@ -680,6 +691,8 @@
         pay: {},
         epfMember: byId("e-epf").checked,
         epsMember: byId("e-eps").checked,
+        epfFrom: byId("e-epffrom").value,
+        epsFrom: byId("e-epsfrom").value,
         contributeOnFullWage: byId("e-full").checked,
         voluntaryPFRateBP: toBasisPoints(byId("e-vpf").value),
         hasDisability: byId("e-disability").checked,
@@ -692,6 +705,10 @@
       Object.keys(payFields).forEach(function (id) {
         employee.pay[payFields[id]] = toPaise(byId(id).value);
       });
+      // Left blank, nobody has said; the tool asks. Nought is an answer.
+      if (byId("e-otherwages").value.trim() !== "") {
+        employee.pay.otherAllowancesAsWages = toPaise(byId("e-otherwages").value);
+      }
       Object.keys(declFields).forEach(function (id) {
         employee.declarations[declFields[id]] = toPaise(byId(id).value);
       });
@@ -706,6 +723,65 @@
 
   /* ---------- rates ---------- */
 
+  // drawOutdated shows what the saved rate file has from before the law changed.
+  function drawOutdated() {
+    var list = byId("outdated-list");
+    clear(list);
+    (state.outdated || []).forEach(function (item) {
+      var row = el("li");
+      row.appendChild(el("strong", null, item.what + ". "));
+      row.appendChild(document.createTextNode("Your file: " + item.saved + ". Now: " + item.now
+        + ". Out of date since " + item.since + ". Source: " + item.source + "."));
+      list.appendChild(row);
+    });
+    byId("outdated").hidden = !(state.outdated || []).length;
+
+    var posts = state.outdatedPosts || [];
+    byId("posted-old").hidden = !posts.length;
+    byId("posted-old").textContent = posts.length ? "Posted on figures the law had already replaced: "
+      + posts.map(function (post) { return post.month + " (" + post.codes.join(", ") + ")"; }).join("; ")
+      + ". They stay as they were posted. Provident fund may have been underpaid and state insurance overpaid "
+      + "or left out: ask your provident fund and ESIC offices how to put it right before you unpost anything." : "";
+  }
+
+  // The ceilings that came in later, each set with the day it began.
+  function drawLaterCeilings(epf) {
+    var box = byId("later-ceilings");
+    clear(box);
+    var sets = epf.ceilingsFrom || [];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ceiling-until]"), function (hint) {
+      hint.textContent = sets.length ? "before " + sets[0].from : "every month";
+    });
+    sets.forEach(function (set, i) {
+      var row = el("div", "row3");
+      ceilingFields.forEach(function (spec) {
+        var field = el("div", "field");
+        var label = el("label", null, spec.label + " ");
+        label.htmlFor = "c-later-" + i + "-" + spec.key;
+        label.appendChild(el("span", "hint", "from " + set.from));
+        var wrap = el("div", "inp has-pre");
+        wrap.appendChild(el("span", "pre", "₹"));
+        var input = el("input");
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.id = label.htmlFor;
+        input.value = money(set[spec.key]);
+        wrap.appendChild(input);
+        field.appendChild(label);
+        field.appendChild(wrap);
+        row.appendChild(field);
+      });
+      box.appendChild(row);
+      if (set.source) box.appendChild(el("p", "src", set.source));
+    });
+  }
+
+  var ceilingFields = [
+    { key: "wageCeiling", label: "Wage ceiling" },
+    { key: "pensionWageCeiling", label: "Pension wage ceiling" },
+    { key: "edliWageCeiling", label: "Insurance wage ceiling" }
+  ];
+
   function drawRates() {
     var cfg = state.config;
     byId("config-path").textContent = state.configFile;
@@ -719,6 +795,10 @@
     byId("c-epf-eps").value = percent(cfg.epf.pensionRateBP);
     byId("c-epf-ceiling").value = money(cfg.epf.wageCeiling);
     byId("c-epf-pceiling").value = money(cfg.epf.pensionWageCeiling);
+    byId("c-epf-iceiling").value = money(cfg.epf.edliWageCeiling);
+    drawLaterCeilings(cfg.epf);
+    var noMember = cfg.epf.adminChargesNoMembers;
+    byId("c-epf-nomember").value = noMember === undefined || noMember === null ? "" : money(noMember);
     byId("c-epf-edli").value = percent(cfg.epf.edliRateBP);
     byId("c-epf-admin").value = percent(cfg.epf.adminChargesRateBP);
     byId("c-epf-adminmin").value = money(cfg.epf.adminChargesMinimum);
@@ -790,11 +870,11 @@
         tbody.appendChild(tr);
       });
       [
-        ["Standard deduction, section 16(ia)", rupees(regime.standardDeduction)],
-        ["Professional tax deductible, section 16(iii)", regime.allowProfessionalTax ? "yes" : "no"],
-        ["Chapter VI-A deductions", regime.allowChapterVIA ? "yes" : "no"],
+        ["Standard deduction", rupees(regime.standardDeduction)],
+        ["Professional tax deductible", regime.allowProfessionalTax ? "yes" : "no"],
+        ["Declared deductions, Chapter VI-A / VIII", regime.allowChapterVIA ? "yes" : "no"],
         ["Loss from house property set off", regime.allowHousePropertyLoss ? "yes" : "no"],
-        ["Rebate, section " + regime.rebate.section, rupees(regime.rebate.maxRebate)
+        ["Rebate, section " + regime.rebate.section + (regime.rebate.section === "87A" ? " / 156" : ""), rupees(regime.rebate.maxRebate)
           + " up to a total income of " + rupees(regime.rebate.maxTotalIncome)
           + (regime.rebate.marginalRelief ? ", with marginal relief" : "")],
         ["Surcharge bands in the file", String((regime.surcharge || []).length)]
@@ -819,6 +899,14 @@
       cfg.epf.pensionRateBP = toBasisPoints(byId("c-epf-eps").value);
       cfg.epf.wageCeiling = toPaise(byId("c-epf-ceiling").value);
       cfg.epf.pensionWageCeiling = toPaise(byId("c-epf-pceiling").value);
+      cfg.epf.edliWageCeiling = toPaise(byId("c-epf-iceiling").value);
+      (cfg.epf.ceilingsFrom || []).forEach(function (set, i) {
+        ceilingFields.forEach(function (spec) {
+          set[spec.key] = toPaise(byId("c-later-" + i + "-" + spec.key).value);
+        });
+      });
+      cfg.epf.adminChargesNoMembers = byId("c-epf-nomember").value.trim() === ""
+        ? null : toPaise(byId("c-epf-nomember").value);
       cfg.epf.edliRateBP = toBasisPoints(byId("c-epf-edli").value);
       cfg.epf.adminChargesRateBP = toBasisPoints(byId("c-epf-admin").value);
       cfg.epf.adminChargesMinimum = toPaise(byId("c-epf-adminmin").value);
@@ -923,6 +1011,7 @@
       fillSelect(byId("e-pt"), state.ptScheduleKeys, "— the register's —");
       drawStaff();
       drawRates();
+      drawOutdated();
       drawEstablishment();
       if (!currentMonth()) byId("month").value = state.nextMonth || state.thisMonth;
       return loadRun();
@@ -954,6 +1043,12 @@
   byId("save-employee").addEventListener("click", saveEmployee);
   byId("clear-employee").addEventListener("click", clearEmployeeForm);
   byId("save-rates").addEventListener("click", saveRates);
+  byId("take-current").addEventListener("click", function () {
+    api("POST", "/api/config/current").then(function () {
+      flash("The current figures are in your rate file. Your other figures are as you left them.", "ok");
+      return refresh();
+    }).catch(fail);
+  });
   byId("reload-rates").addEventListener("click", function () { refresh(); });
   byId("save-json").addEventListener("click", saveRatesJSON);
   byId("reload-json").addEventListener("click", function () { refresh(); });

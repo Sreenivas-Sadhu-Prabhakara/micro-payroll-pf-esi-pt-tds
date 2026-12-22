@@ -56,6 +56,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("DELETE /api/employee", s.handleDeleteEmployee)
 	s.mux.HandleFunc("PUT /api/establishment", s.handlePutEstablishment)
 	s.mux.HandleFunc("PUT /api/config", s.handlePutConfig)
+	s.mux.HandleFunc("POST /api/config/current", s.handleTakeCurrentRates)
 	s.mux.HandleFunc("PUT /api/inputs", s.handlePutInputs)
 	s.mux.HandleFunc("POST /api/post", s.handlePost)
 	s.mux.HandleFunc("POST /api/unpost", s.handleUnpost)
@@ -76,6 +77,14 @@ type stateResponse struct {
 	PostedMonths  []payroll.Month       `json:"postedMonths"`
 
 	Config payroll.Config `json:"config"`
+
+	// Outdated is what the saved rate file still has from before a change in the
+	// law, and OutdatedPosts the posted months that were worked out on it.
+	Outdated      []payroll.OutdatedRate `json:"outdated"`
+	OutdatedPosts []payroll.OutdatedPost `json:"outdatedPosts"`
+	// Wages is each employee's ordinary monthly wages for the provident fund
+	// and state insurance, by code, in the next month to be run.
+	Wages map[string]payroll.Paise `json:"wages"`
 
 	PTScheduleKeys []string `json:"ptScheduleKeys"`
 	RegimeKeys     []string `json:"regimeKeys"`
@@ -105,6 +114,12 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		out.PostedMonths = append(out.PostedMonths, register.PostedMonths()...)
 		out.NextMonth = register.NextMonth()
 		out.Config = cfg
+		out.Outdated = cfg.Outdated()
+		out.OutdatedPosts = register.OutdatedPosts(cfg)
+		out.Wages = map[string]payroll.Paise{}
+		for _, employee := range register.Employees {
+			out.Wages[employee.Code] = employee.Pay.StatutoryWages(out.NextMonth)
+		}
 		out.PTScheduleKeys = cfg.PTScheduleKeys()
 		out.RegimeKeys = cfg.RegimeKeys()
 	})
@@ -116,6 +131,7 @@ type runResponse struct {
 	Inputs  []payroll.MonthlyInput `json:"inputs"`
 	Challan payroll.Challan        `json:"challan"`
 	ECR     [][]string             `json:"ecr"`
+	Law     payroll.TaxLaw         `json:"law"`
 }
 
 // month reads the payroll month from the query, defaulting to the month the
@@ -170,6 +186,7 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		Inputs:    inputs,
 		Challan:   payroll.BuildChallan(cfg, result),
 		ECR:       payroll.ECRPreview(result),
+		Law:       payroll.TaxLawFor(month),
 	})
 }
 
@@ -304,6 +321,16 @@ func (s *Server) handlePutConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.store.Config())
 }
 
+// handleTakeCurrentRates puts right what the state calls outdated, and nothing
+// else. It runs only when the employer asks for it.
+func (s *Server) handleTakeCurrentRates(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.TakeCurrentRates(); err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.store.Config())
+}
+
 type inputsRequest struct {
 	Month  payroll.Month          `json:"month"`
 	Inputs []payroll.MonthlyInput `json:"inputs"`
@@ -432,6 +459,7 @@ func (s *Server) writeRun(w http.ResponseWriter, m payroll.Month) {
 		Inputs:    inputs,
 		Challan:   payroll.BuildChallan(cfg, result),
 		ECR:       payroll.ECRPreview(result),
+		Law:       payroll.TaxLawFor(m),
 	})
 }
 

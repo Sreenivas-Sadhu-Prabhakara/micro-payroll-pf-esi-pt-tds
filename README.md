@@ -2,7 +2,7 @@
 
 Statutory Indian payroll for a shop with a handful of staff. It computes provident fund, pension and
 deposit-linked insurance; state insurance; the state's professional tax; and tax deducted at source from
-salary under section 192 — and produces payslips with the working, the provident fund return file, and the
+salary — and produces payslips with the working, the provident fund return file, and the
 figure to remit to each office.
 
 Part of [**Open MSME**](https://sreenivas-sadhu-prabhakara.github.io/openmsme/) — free, open-source tools for
@@ -10,7 +10,8 @@ micro and small businesses. Explainer:
 <https://sreenivas-sadhu-prabhakara.github.io/micro-payroll-pf-esi-pt-tds/>
 
 > **Every rate, wage ceiling, threshold and slab in this tool is a parameter in a config file you own and
-> edit. Not one of them is a constant in the programme. Verify every one against the current circular for the
+> edit. Only two things are fixed in the programme: the one-half test in the definition of wages, and the dates
+> on which one law replaced another. Verify every one against the current circular for the
 > month you are paying.** The figures shipped are the ones the tool was written against, each labelled with
 > the instrument it came from. Rates move, ceilings are renotified, and the Finance Act rewrites the slabs
 > every year. The only correct figure is the one in force for the month you are paying.
@@ -21,22 +22,25 @@ micro and small businesses. Explainer:
 allowance, retaining allowance, house rent allowance, other allowances — and each month only what changed:
 days of unpaid absence, a bonus, arrears, overtime, a loan instalment. The tool does the rest.
 
-**It keeps the two wage figures apart.** Provident fund is computed on basic wages as section 2(b) of the
-1952 Act defines them, together with dearness and retaining allowance, which expressly leaves house rent
-allowance out. State insurance is computed on wages as section 2(22) of the 1948 Act defines them, which is
-far wider. The same employee therefore has two different wage figures in the same month, and the only way to
-get both right is to hold the components separately — which is why the pay structure is not one number.
+**It works out wages the way the Code on Social Security does.** Provident fund and state insurance share one
+definition: all pay, less house rent allowance, conveyance, overtime, commission and the other listed items,
+with whatever part of those is above half of all pay added back. The tool tests it each month, which is why the
+pay structure is not one number. Months to November 2025 keep the older rules, with a separate figure for each
+scheme.
+
+**It picks the rules by the month.** The provident fund ceiling is ₹15,000 to 16 September 2026 and ₹25,000
+from the 17th, and September 2026 is worked out in two parts. Salary tax is under section 192 and Form 24Q to
+March 2026, and section 392 and Form 138 from April.
 
 **It knows the ceilings work in opposite directions.** The provident fund wage ceiling *caps the
-contribution*: an employee on ₹30,000 contributes on the ceiling unless they have agreed otherwise. The
+contribution*: an employee whose wages are above it contributes on the ceiling unless they have agreed otherwise. The
 state insurance wage limit *decides coverage and does not cap anything*: an employee under the limit
-contributes on the whole wage, and an employee whose wage crosses the limit in the middle of a contribution
-period goes on contributing to the end of that period — the proviso to rule 50 of the Employees' State
-Insurance (Central) Rules, 1950. Getting these the same way round is the classic mistake, and it is the one
+contributes on all their wages, and an employee whose wages cross the limit in the middle of a contribution
+period goes on contributing to the end of that period. Getting these the same way round is the classic mistake, and it is the one
 this tool is built around.
 
-**It deducts tax the way section 192 says to, not the way a calculator does.** The month's deduction is a
-slice of a projection of the whole financial year — gross salary to date, this month, the months that remain,
+**It deducts tax the way the Income-tax Act says to, not the way a calculator does.** The month's deduction is a
+slice of a projection of the whole tax year — gross salary to date, this month, the months that remain,
 plus the previous employer's figures if the employee furnished them — revised every month. A rise in October
 moves the projection for the whole year and the catch-up is spread over the months that are left. The
 payslip shows the slab-by-slab working, the rebate, the cess and the division.
@@ -62,30 +66,52 @@ not a payroll bureau.
 Every citation below is to a named instrument. Where this tool is not confident of a current figure it
 **does not state one** — it asks you for it.
 
-| What | The named rule | What this tool does |
-|---|---|---|
-| Provident fund contribution | **Employees' Provident Funds and Miscellaneous Provisions Act, 1952**, and under it the **Employees' Provident Funds Scheme, 1952** | Applies your employee and employer rates to the fund wage, capped at your ceiling unless the employee contributes on the whole wage |
-| The statutory rate | **Section 6 of the 1952 Act**: ten per cent, which the Central Government is empowered to raise to twelve | Both rates are parameters. Twelve applies to most establishments and ten to the classes in the notification, so the tool asserts neither |
-| The split of the employer's share | **Employees' Pension Scheme, 1995** | Takes the pension share out of the employer's contribution on the pension wage, with its own ceiling, and credits the rest to the fund — the "difference" column of the return |
-| Deposit-linked insurance | **Employees' Deposit Linked Insurance Scheme, 1976** | Employer contribution at your rate on the insurance wage, with its own ceiling |
-| Administrative charges | The charge payable by the employer on fund wages | Your rate on the establishment's total fund wages, with your monthly minimum |
-| State insurance rates | **Employees' State Insurance Act, 1948**; **ESI (Central) Rules, 1950, rule 51** | Applies your employee and employer rates to the whole of the month's wages |
-| Who is covered | **ESI (Central) Rules, 1950, rule 50**, and the **higher wage limit for an employee with a disability** | Coverage decided against your wage limit; the limit does not cap the contribution |
-| Coverage through a contribution period | **Proviso to rule 50** | An employee covered earlier in the period who crosses the limit goes on contributing to the end of it. Contribution periods are 1 April–30 September and 1 October–31 March (rule 2) |
-| The lowest-paid pay nothing | **ESI (Central) Rules, 1950, rule 52** | An average daily wage at or below your exemption figure exempts the employee's own share; the employer's share is still payable in full |
-| Professional tax — the power to levy | **Article 276 of the Constitution of India** | The levy is a state's own; the tool applies the schedule you enter |
-| Professional tax — the ceiling | **Article 276(2)**: two thousand five hundred rupees per person per year | Holds the year's total to your ceiling and says on the payslip when it has bitten |
-| Tax deducted from salary | **Income-tax Act, 1961, section 192(1)** — deduct at the average rate on the estimated salary income for the financial year | Projects the year, computes the tax, credits what has been deducted, divides by the months that remain |
-| Standard deduction | **Section 16(ia)** | Your figure for the regime, limited to the salary |
-| Professional tax as a deduction | **Section 16(iii)** | Deducted where the regime allows it; the new regime does not, and the payslip says so |
-| A declaration of other income or a housing loss | **Section 192(2B)**, with particulars in **Form 12BB** under **rule 26C of the Income-tax Rules, 1962** | Taken into the estimate. Other income can only increase the deduction; a loss from house property is the one thing that reduces it, limited by **section 71(3A)** |
-| A previous employer in the same year | **Section 192(2)** | Their salary and the tax they deducted are taken in, so the slabs are not applied twice from the bottom |
-| Rebate | **Section 87A** | Your rebate and ceiling for the regime, with marginal relief where the regime's rebate carries one |
-| Rounding | **Sections 288A and 288B** | Total income and the tax payable are rounded to the nearest ten rupees |
-| No permanent account number | **Section 206AA** | Warns that a higher rate is required and that this tool has **not** applied one |
-| The deductor's account number | **Section 203A** | Warns if tax is being deducted with no TAN on the establishment |
-| The quarterly statement | **Form 24Q** under **rule 31A of the Income-tax Rules, 1962** | Names the quarter each month's deduction belongs to on the remittance sheet |
-| The new regime | **Section 115BAC** | Shipped as a year-stamped entry in the config file, with its own allowed deductions |
+| What | The named rule | What this tool does | Source |
+|---|---|---|---|
+| Wages, for the provident fund and state insurance | **Code on Social Security, 2020, section 2(88)**, in force 21 November 2025: all pay less a list of excluded items, with the part of those above one half of all pay added back | For December 2025 on, one wage figure for both, tested each month. To November 2025, the fund on basic, dearness and retaining allowance and insurance on the whole pay | [Code](https://prsindia.org/files/bills_acts/bills_parliament/2020/Code%20On%20Social%20Security,%202020.pdf), [in force](https://www.cyrilshroff.com/wp-content/uploads/2026/05/Client-Alert-Labour-Codes-Implementation-of-Rules.pdf) |
+| Provident fund wage ceiling | **S.O. 5109(E), 17 September 2026**: ₹25,000 from 17 September 2026, ₹15,000 to 16 September 2026, for the fund, pension and insurance alike | Picks the ceiling by the day. September 2026 is worked out as 16 days on the old ceiling and 14 on the new, as in EPFO's own example | [EPFO FAQ, Q5, Q7, Q9](https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf) |
+| Who must be a member | From **17 September 2026**, staff on wages up to ₹25,000 | Names staff on ₹15,001 to ₹25,000 who are not in the fund, or not in the pension scheme, and takes the date they came in | [EPFO FAQ, Q9, Q29](https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf) |
+| Provident fund contribution | **Code on Social Security, 2020, Chapter III**, and the **Employees' Provident Funds Scheme, 2026**, from 29 June 2026; the Act and Scheme of 1952 before | Applies your employee and employer rates to the fund wage, capped at the ceiling unless the employee contributes on the whole wage. Twelve per cent applies to most establishments and ten to the notified classes, so both rates are parameters | [Schemes of 2026](https://assets.kpmg.com/content/dam/kpmgsites/in/pdf/2026/07/KPMG-Flash-News-New-Social-Security-Schemes-2026.pdf) |
+| The split of the employer's share | **Employees' Pension Scheme, 2026**; the 1995 Scheme before 29 June 2026 | Takes the pension share out of the employer's contribution on the pension wage, with its own ceiling, and credits the rest to the fund — the "difference" column of the return | [Schemes of 2026](https://assets.kpmg.com/content/dam/kpmgsites/in/pdf/2026/07/KPMG-Flash-News-New-Social-Security-Schemes-2026.pdf) |
+| Deposit-linked insurance | **Employees' Deposit Linked Insurance Scheme, 2026**; the 1976 Scheme before 29 June 2026 | Employer contribution at your rate on the insurance wage, with its own ceiling | [Schemes of 2026](https://assets.kpmg.com/content/dam/kpmgsites/in/pdf/2026/07/KPMG-Flash-News-New-Social-Security-Schemes-2026.pdf) |
+| Administrative charges | 0.5 per cent of fund wages, at least ₹500 a month; **₹75 a month with no contributing member** | Your rate on the establishment's total fund wages with your monthly minimum, or the fixed charge when there is a provident fund code and nobody contributed | [EPFO FAQ, Q13](https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf) |
+| State insurance rates | **Social Security (Central) Rules, 2026, rule 19**: 0.75 and 3.25 per cent, as under the 1950 Rules | Applies your employee and employer rates to the month's wages | [Rules](https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf) |
+| Who is covered | **S.O. 6339(E)**, from 21 November 2026: ₹21,000, and ₹25,000 for an employee with a disability, as under the 1950 Rules | Coverage decided on the regular monthly wages, without overtime, bonus or arrears; the limit does not cap the contribution | [Limit](https://teamleaseregtech.com/updates/article/61528/mole-issued-revision-of-esi-wage-ceiling/) |
+| Coverage through a contribution period | Contribution periods 1 April–30 September and 1 October–31 March, unchanged under the Code | An employee covered earlier in the period who crosses the limit goes on contributing to the end of it | [Periods](https://calcguru.in/esi-contribution-period-wage-ceiling-crossed/) (secondary source) |
+| The lowest-paid pay nothing | An average daily wage of ₹176 or less, as under rule 52 of the 1950 Rules | Exempts the employee's own share at or below your figure; the employer's share is still payable in full | [Rules](https://prsindia.org/files/bills_acts/bills_parliament/2026/Social_Security_%28Central%29_Rules_2026.pdf) |
+| Professional tax — the power to levy | **Article 276 of the Constitution of India** | The levy is a state's own; the tool applies the schedule you enter | — |
+| Professional tax — the ceiling | **Article 276(2)**: two thousand five hundred rupees per person per year | Holds the year's total to your ceiling and says on the payslip when it has bitten | — |
+
+Salary tax is under the **Income-tax Act, 1961** for months to March 2026 and the **Income-tax Act, 2025** from
+April 2026. The tool shows the number that goes with the month, and takes a month's salary as paid in that month.
+
+| What | To March 2026 (1961 Act) | From April 2026 (2025 Act) | What this tool does | Source |
+|---|---|---|---|---|
+| Tax deducted from salary | 192(1) | **392(1)** | Projects the year, computes the tax, credits what has been deducted, divides by the months that remain | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf), [from 1 April 2026](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance) |
+| Standard deduction | 16(ia) | **19(1)**, Table, Sl. No. 2 | Your figure for the regime, limited to the salary | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Professional tax as a deduction | 16(iii) | **19(1)**, Table, Sl. No. 1 | Deducted where the regime allows it; the new regime does not, and the payslip says so | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Other income or a housing loss | 192(2B); Form 12BB, rule 26C | **392(4)**; **Form 122**, rule 204 | Taken into the estimate. Other income can only increase the deduction; a loss from house property is the one thing that reduces it, up to ₹2,00,000 (section 71(3A), now **109(1)(b)**) | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf), [Form 122](https://www.incometaxindia.gov.in/documents/d/guest/form-122-faqs) |
+| Savings and other claims | 80C, 80CCD, 80D; Form 12BB | **123, 124, 126**; **Form 124**, rule 205 | Deducted up to your limits where the regime allows it | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf), [Form 124](https://themunim.com/blog/form-124-under-income-tax/) |
+| A previous employer in the same year | 192(2) | **392(4)**; Form 122 | Their salary and the tax they deducted are taken in, so the slabs are not applied twice from the bottom | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Rebate | 87A | **156** | Your rebate and ceiling for the regime, with marginal relief where the regime's rebate carries one | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Rounding | 288A, 288B | **516** | Total income and the tax payable are rounded to the nearest ten rupees | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| No permanent account number | 206AA | **397(2)** | Warns that a higher rate is required and that this tool has **not** applied one | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| The deductor's account number | 203A | **397(1)** | Warns if tax is being deducted with no TAN on the establishment | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf) |
+| Quarterly statement and certificate | Form 24Q, rule 31A; Form 16 | **Form 138**; **Form 130** | Names the form and the quarter each month's deduction belongs to on the remittance sheet | [Forms](https://bcasonline.org/wp-content/uploads/2026/04/Convergence-Divergence-Provisions-Procedures-of-TDS-and-TCS-Changes-in-Income-Tax-Act-2025-vs-Income-Tax-Act-1961.pdf), [Form 138](https://taxgst.in/new-tds-return-forms-138-140/) |
+| The new regime | 115BAC | **202(1)** | Shipped as a year-stamped entry in the config file, with its own allowed deductions. The slabs for tax year 2026-27 are those of FY 2025-26, in both regimes | [Act](https://egazette.gov.in/WriteReadData/2025/265620.pdf), [no change for 2026-27](https://www.businesstoday.in/personal-finance/tax/story/income-tax-slabs-fy-2026-27-will-rates-change-from-april-1-under-new-tax-rules-details-523303-2026-04-01) (secondary source) |
+
+### If you used this tool before December 2026
+
+The first version held the provident fund ceiling at ₹15,000 for every month, charged insurance on the whole of
+the pay, and charged nothing in a month with no contributing member.
+
+- **Your rate file is not changed for you.** The tool shows which saved figures are out of date and since when.
+  **Take the current figures** puts those right and leaves your other figures alone.
+- **Months you have posted keep every figure.** The tool names the months and the staff that were worked out on
+  replaced rules. Ask your provident fund and ESIC offices how to put a remitted month right.
+- **Fill in how much of each person's other allowances counts as wages.** A special allowance does; conveyance
+  does not. Until you say, none of it is counted and each run reminds you.
+- **November 2025** is run on the old rules as a whole, although the new definition began on the 21st.
 
 ### What is deliberately **not** in this tool
 
@@ -147,14 +173,16 @@ binary float anywhere in the arithmetic.
   wrong; a declaration is a declaration and is verified by nobody.
 - **No surcharge and no marginal relief on surcharge unless you enter the schedule.** With the shipped,
   empty schedule a high earner's tax is short by the surcharge, and the payslip says so.
-- **No higher rate for a missing PAN.** Section 206AA requires one; this tool warns and does not apply it.
+- **No higher rate for a missing PAN.** Section 397(2), once 206AA, requires one; this tool warns and does not apply it.
 - **Nothing for a resident of sixty or more.** The higher exemption limit is not shipped. Copy the regime in
   the config file, change the first slab and point the employee at the copy.
-- **No perquisites, no valuation, no house-rent exemption under section 10(13A).** The tool takes the pay
+- **No perquisites, no valuation, no house-rent exemption.** The tool takes the pay
   components you give it as salary. If an employee has a perquisite or claims a rent exemption, that
   computation is not here.
-- **No gratuity, no bonus under the Payment of Bonus Act, no leave encashment, no final settlement.** A
+- **No gratuity, no bonus under the Code on Wages, 2019, no leave encashment, no final settlement.** A
   bonus you pay is an amount you type in; the tool does not work out whether one is due.
+- **It does not know anybody's age.** Pension contributions stop at 58: take the employee out of the pension
+  scheme yourself when they reach it.
 - **No labour welfare fund, no state-specific levy beyond professional tax.**
 - **Pay is pro-rated over calendar days.** If your establishment pro-rates over working days, enter the
   equivalent number of calendar days; the payslip states the convention it used.

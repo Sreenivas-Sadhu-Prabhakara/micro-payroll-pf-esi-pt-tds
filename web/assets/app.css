@@ -104,3 +104,9 @@ textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-col
    phone; the full path is in Establishment & data, so it truncates here */
 #data-file { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { #data-file { display: none; } }
+
+/* what the saved rate file has from before the law changed */
+#outdated h2 { font-size: 1rem; margin: 0 0 6px; }
+#outdated p { margin: 0 0 8px; }
+#outdated ul { margin: 0 0 12px; padding-left: 18px; }
+#outdated li { margin-bottom: 6px; }

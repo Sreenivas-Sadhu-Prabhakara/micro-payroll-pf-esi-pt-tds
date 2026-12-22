@@ -241,10 +241,9 @@ func (m *Month) UnmarshalJSON(raw []byte) error {
 
 // ---------- the Indian financial year ----------
 //
-// The financial year for income tax runs 1 April to 31 March — the "previous
-// year" of section 3 of the Income-tax Act, 1961. Section 192 requires tax on
-// salary to be deducted on the estimated income "of the assessee under this
-// head for that financial year", so every figure the TDS calculation projects
+// The year for income tax runs 1 April to 31 March: the "previous year" of the
+// Income-tax Act, 1961 and, from April 2026, the "tax year" of the Income-tax
+// Act, 2025. Tax on salary is deducted on the estimated income for that year, so every figure the TDS calculation projects
 // is a financial-year figure, not a calendar-year one.
 
 // FinancialYear is identified by the calendar year it starts in: FY 2026-27
@@ -267,8 +266,12 @@ func (f FinancialYear) Label() string {
 }
 
 // AssessmentYearLabel is the year the return for this financial year is filed
-// in — section 2(9) of the Income-tax Act, 1961.
+// in — section 2(9) of the Income-tax Act, 1961. The 2025 Act has only the tax
+// year, so there is none from 2026-27 on.
 func (f FinancialYear) AssessmentYearLabel() string {
+	if !f.FirstMonth().First().Before(NewTaxActFrom) {
+		return ""
+	}
 	return fmt.Sprintf("%d-%02d", f.StartYear+1, (f.StartYear+2)%100)
 }
 
@@ -300,7 +303,7 @@ func (f FinancialYear) Index(m Month) int {
 }
 
 // MonthsRemaining counts this month and every month of the financial year
-// after it — the divisor section 192 apportions the year's tax over.
+// after it — the divisor the year's tax is apportioned over.
 func (f FinancialYear) MonthsRemaining(m Month) int {
 	index := f.Index(m)
 	if index < 0 {
@@ -311,8 +314,8 @@ func (f FinancialYear) MonthsRemaining(m Month) int {
 
 // ---------- the ESI contribution period ----------
 //
-// Rule 2 of the Employees' State Insurance (Central) Rules, 1950 fixes two
-// contribution periods in the year: 1 April to 30 September, and 1 October to
+// There are two contribution periods in the year, unchanged under the Code on
+// Social Security, 2020 (https://calcguru.in/esi-contribution-period-benefit-period/): 1 April to 30 September, and 1 October to
 // 31 March. They matter to the arithmetic because coverage is settled for a
 // whole period: an employee whose wages cross the ceiling in the middle of a
 // contribution period goes on contributing until that period ends.
@@ -355,29 +358,34 @@ func (c ContributionPeriod) Months() []Month {
 // Contains reports whether a month falls in this contribution period.
 func (c ContributionPeriod) Contains(m Month) bool { return ESIPeriodOf(m) == c }
 
-// ---------- quarters, for Form 24Q ----------
+// ---------- quarters, for the quarterly statement of tax deducted ----------
 
 // Quarter is a financial-year quarter, 1 for April–June through 4 for
-// January–March. Rule 31A of the Income-tax Rules, 1962 requires the statement
-// of tax deducted from salary — Form 24Q — quarterly.
+// January–March. The statement of tax deducted from salary is quarterly;
+// TaxLaw has its form for each Act.
 type Quarter struct {
 	FY     FinancialYear `json:"fy"`
 	Number int           `json:"number"`
 }
 
-// QuarterOf is the Form 24Q quarter a payroll month falls in.
+// QuarterOf is the quarter a payroll month falls in.
 func QuarterOf(m Month) Quarter {
 	fy := FYOf(m)
 	return Quarter{FY: fy, Number: fy.Index(m)/3 + 1}
 }
 
-// Label names the quarter: "Q1 FY 2026-27 (April–June)".
+// Label names the quarter: "Q4 FY 2025-26 (January–March)", "Q1 tax year
+// 2026-27 (April–June)".
 func (q Quarter) Label() string {
 	spans := [4]string{"April–June", "July–September", "October–December", "January–March"}
 	if q.Number < 1 || q.Number > 4 {
 		return ""
 	}
-	return fmt.Sprintf("Q%d FY %s (%s)", q.Number, q.FY.Label(), spans[q.Number-1])
+	year := "FY"
+	if !q.FY.FirstMonth().First().Before(NewTaxActFrom) {
+		year = "tax year"
+	}
+	return fmt.Sprintf("Q%d %s %s (%s)", q.Number, year, q.FY.Label(), spans[q.Number-1])
 }
 
 // Months lists the three months of the quarter in order.

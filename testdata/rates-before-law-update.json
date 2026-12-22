@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "notice": "Every rate, wage ceiling, threshold and slab in this file is yours to set. The figures shipped are the ones this tool was written against, each labelled with the instrument it came from. verify against the current circular for the month you are paying, and correct anything that has moved. This tool asserts nothing.",
+  "epf": {
+    "enabled": true,
+    "source": "Employees' Provident Funds and Miscellaneous Provisions Act, 1952; Employees' Provident Funds Scheme, 1952; Employees' Pension Scheme, 1995; Employees' Deposit Linked Insurance Scheme, 1976",
+    "verify": "verify against the current circular",
+    "employeeRateBP": 1200,
+    "employerRateBP": 1200,
+    "pensionRateBP": 833,
+    "wageCeiling": 1500000,
+    "pensionWageCeiling": 1500000,
+    "edliRateBP": 50,
+    "edliWageCeiling": 1500000,
+    "adminChargesRateBP": 50,
+    "adminChargesMinimum": 50000,
+    "edliAdminChargesRateBP": 0,
+    "rounding": "nearest"
+  },
+  "esi": {
+    "enabled": true,
+    "source": "Employees' State Insurance Act, 1948; Employees' State Insurance (Central) Rules, 1950 — rule 50 (wage limit), rule 51 (rates), rule 52 (exemption from the employee's own share)",
+    "verify": "verify against the current circular",
+    "employeeRateBP": 75,
+    "employerRateBP": 325,
+    "wageCeiling": 2100000,
+    "disabilityWageCeiling": 2500000,
+    "exemptDailyWage": 17600,
+    "continueThroughPeriod": true,
+    "rounding": "up"
+  },
+  "professionalTax": {
+    "enabled": true,
+    "source": "Article 276 of the Constitution of India; the professional tax Act of the state in which the employee works",
+    "verify": "verify against the current circular",
+    "stateKey": "",
+    "annualCeiling": 250000,
+    "schedules": {
+      "example-flat": {
+        "label": "EXAMPLE — a two-band state (not any state's schedule)",
+        "source": "EXAMPLE ONLY. This is not a citation and not any state's notified schedule.",
+        "note": "Shipped to show the shape of a schedule. Replace the figures with your own state's notified schedule, or delete this entry. Professional tax is levied state by state: the bands, the amounts and whether it is levied at all differ, and several states do not levy it.",
+        "verify": "verify against the current circular",
+        "slabs": [
+          {
+            "upTo": 2500000,
+            "amount": 0,
+            "adjustMonthAmount": 0
+          },
+          {
+            "upTo": 0,
+            "amount": 20000,
+            "adjustMonthAmount": 0
+          }
+        ],
+        "adjustMonth": 0
+      },
+      "example-loaded-last-month": {
+        "label": "EXAMPLE — a state that loads one month (not any state's schedule)",
+        "source": "EXAMPLE ONLY. This is not a citation and not any state's notified schedule.",
+        "note": "Some states charge a different amount in one month of the year so that the twelve monthly deductions add up to the annual figure. adjustMonth is that month (2 is February) and adjustMonthAmount is what is charged in it.",
+        "verify": "verify against the current circular",
+        "slabs": [
+          {
+            "upTo": 750000,
+            "amount": 0,
+            "adjustMonthAmount": 0
+          },
+          {
+            "upTo": 1000000,
+            "amount": 17500,
+            "adjustMonthAmount": 0
+          },
+          {
+            "upTo": 0,
+            "amount": 20000,
+            "adjustMonthAmount": 30000
+          }
+        ],
+        "adjustMonth": 2
+      }
+    }
+  },
+  "tds": {
+    "enabled": true,
+    "source": "Income-tax Act, 1961, section 192 (deduction at the average rate on the estimated salary income for the financial year); the rates in force come from the First Schedule to the annual Finance Act",
+    "verify": "verify against the current circular",
+    "cessRateBP": 400,
+    "cessLabel": "Health and Education Cess",
+    "regimes": {
+      "new-fy2025-26": {
+        "label": "New regime, section 115BAC — schedule written for FY 2025-26",
+        "source": "Income-tax Act, 1961, section 115BAC(1A); rates as enacted by the Finance Act, 2025 for the financial year 2025-26. Standard deduction under section 16(ia). Rebate under section 87A.",
+        "note": "The key carries the financial year on purpose. These are the figures for FY 2025-26 and they are not the figures for any other year. Copy the entry, rename it for your year and put in that year's Finance Act schedule before running a payroll for a later year.",
+        "verify": "verify against the current circular",
+        "slabs": [
+          {
+            "upTo": 40000000,
+            "rateBP": 0
+          },
+          {
+            "upTo": 80000000,
+            "rateBP": 500
+          },
+          {
+            "upTo": 120000000,
+            "rateBP": 1000
+          },
+          {
+            "upTo": 160000000,
+            "rateBP": 1500
+          },
+          {
+            "upTo": 200000000,
+            "rateBP": 2000
+          },
+          {
+            "upTo": 240000000,
+            "rateBP": 2500
+          },
+          {
+            "upTo": 0,
+            "rateBP": 3000
+          }
+        ],
+        "standardDeduction": 7500000,
+        "allowProfessionalTax": false,
+        "allowChapterVIA": false,
+        "allowHousePropertyLoss": false,
+        "allowEmployerNPS": true,
+        "rebate": {
+          "section": "87A",
+          "maxTotalIncome": 120000000,
+          "maxRebate": 6000000,
+          "marginalRelief": true
+        },
+        "surcharge": []
+      },
+      "old": {
+        "label": "Old regime — the ordinary slab rates for an individual below sixty",
+        "source": "Part III of the First Schedule to the annual Finance Act (the rates in force for the financial year). Standard deduction under section 16(ia); professional tax under section 16(iii); Chapter VI-A deductions; set-off of a loss from house property under section 71.",
+        "note": "These slabs are the ones that have applied to an individual below sixty for several years, but the rates in force are whatever the Finance Act for your year says. A resident of sixty or more, or of eighty or more, has a higher exemption limit: copy this entry, change the first slab and point the employee at the copy.",
+        "verify": "verify against the current circular",
+        "slabs": [
+          {
+            "upTo": 25000000,
+            "rateBP": 0
+          },
+          {
+            "upTo": 50000000,
+            "rateBP": 500
+          },
+          {
+            "upTo": 100000000,
+            "rateBP": 2000
+          },
+          {
+            "upTo": 0,
+            "rateBP": 3000
+          }
+        ],
+        "standardDeduction": 5000000,
+        "allowProfessionalTax": true,
+        "allowChapterVIA": true,
+        "allowHousePropertyLoss": true,
+        "allowEmployerNPS": true,
+        "rebate": {
+          "section": "87A",
+          "maxTotalIncome": 50000000,
+          "maxRebate": 1250000,
+          "marginalRelief": false
+        },
+        "surcharge": []
+      }
+    },
+    "defaultRegime": "new-fy2025-26",
+    "limits": {
+      "verify": "verify against the current circular",
+      "section80C": 15000000,
+      "section80CCD1B": 5000000,
+      "section80D": 10000000,
+      "housePropertySetOff": 20000000
+    },
+    "surchargeWarnAbove": 500000000,
+    "rounding": "nearest"
+  }
+}

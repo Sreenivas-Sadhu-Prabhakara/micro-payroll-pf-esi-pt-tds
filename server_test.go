@@ -66,8 +66,8 @@ func TestConfigFileIsWrittenOnFirstRun(t *testing.T) {
 	if !bytes.Contains(raw, []byte(payroll.VerifyNotice)) {
 		t.Error("the config file does not carry the verify notice")
 	}
-	if !bytes.Contains(raw, []byte("Employees' Provident Funds and Miscellaneous Provisions Act, 1952")) {
-		t.Error("the config file does not name the provident fund Act")
+	if !bytes.Contains(raw, []byte("Code on Social Security, 2020")) {
+		t.Error("the config file does not name the social security law")
 	}
 	// The payroll file is not created until something is saved.
 	if _, err := os.Stat(store.DataPath()); !os.IsNotExist(err) {
@@ -312,4 +312,40 @@ func firstLine(s string) string {
 		return s[:i]
 	}
 	return s
+}
+
+// A rate file saved before the ceiling rose is named as out of date, stays as it
+// is until the employer asks, and is put right by one request that is kept.
+func TestTakingTheCurrentRatesOverTheAPI(t *testing.T) {
+	dir := t.TempDir()
+	config := filepath.Join(dir, "rates.json")
+	raw, err := os.ReadFile("testdata/rates-before-law-update.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(config, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(filepath.Join(dir, "data.json"), config)
+	if err != nil {
+		t.Fatalf("the old rate file does not open: %v", err)
+	}
+	s := NewServer(store, fstest.MapFS{})
+	if out := decode[stateResponse](t, do(t, s, "GET", "/api/state", nil)); len(out.Outdated) != 3 ||
+		out.Config.EPF.WageCeiling != payroll.Rupees(15000) || len(out.Config.EPF.CeilingsFrom) != 0 {
+		t.Errorf("the old file was changed or not named: %+v", out.Outdated)
+	}
+	if after, _ := os.ReadFile(config); !bytes.Equal(after, raw) {
+		t.Error("opening the old file rewrote it")
+	}
+	if rec := do(t, s, "POST", "/api/config/current", nil); rec.Code != http.StatusOK {
+		t.Fatalf("taking the current rates = %d: %s", rec.Code, rec.Body.String())
+	}
+	reopened, err := OpenStore(store.DataPath(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left := reopened.Config().Outdated(); len(left) != 0 {
+		t.Errorf("still out of date after a restart: %+v", left)
+	}
 }

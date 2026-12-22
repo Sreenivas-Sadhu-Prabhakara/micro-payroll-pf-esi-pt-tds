@@ -28,10 +28,10 @@
   <section class="hero">
     <p class="eyebrow">Statutory payroll · India</p>
     <h1>Provident fund, state insurance, professional tax and tax at source for a shop with a few staff</h1>
-    <p class="lede">The arithmetic four statutes want every month, done once and shown with its working — payslips, the provident fund return file, and the figure to remit to each office. Every rate, wage ceiling, threshold and slab lives in a file you own and edit.</p>
+    <p class="lede">The arithmetic the law wants every month, done once and shown with its working — payslips, the provident fund return file, and the figure to remit to each office. Every rate, wage ceiling, threshold and slab lives in a file you own and edit.</p>
     <div class="who">
       <span class="pill">Under twenty employees, one person doing the accounts</span>
-      <span class="pill reg">EPF Act 1952 · ESI Act 1948 · Art. 276 · IT Act s. 192</span>
+      <span class="pill reg">Social Security Code 2020 · Art. 276 · Income-tax Act 2025 s. 392</span>
       <span class="pill">Runs on your machine</span>
     </div>
   </section>
@@ -42,6 +42,14 @@
     from. Rates, wage ceilings and slabs change, and the only correct figure is the one in force for the
     month you are paying. <span id="verify-words"></span>
   </p>
+
+  <section class="verify" id="outdated" aria-labelledby="outdated-title" hidden>
+    <h2 id="outdated-title">Your rate file is out of date</h2>
+    <p>The law has changed since this file was saved. Nothing in it has been changed. Posted months keep their
+      figures whichever you choose.</p>
+    <ul id="outdated-list"></ul>
+    <button class="btn primary" type="button" id="take-current">Take the current figures</button>
+  </section>
 
   <nav class="tabs seg" aria-label="Sections">
     <button type="button" data-tab="month" aria-pressed="true">Run the month</button>
@@ -67,21 +75,24 @@
       </div>
     </div>
 
+    <p class="note" id="posted-old" hidden></p>
+
     <div class="counts" id="totals"></div>
 
     <div id="run-warnings"></div>
 
     <h3 class="sub">This month's figures</h3>
     <p class="hint">Days of loss of pay are unpaid absence; pay is pro-rated over the calendar days of the
-      month. A bonus, arrears and overtime are paid on top. How much of those counts as provident fund
-      wages is for you to say — overtime is outside basic wages under section 2(b) of the 1952 Act, arrears
-      of basic pay are inside it. A reimbursement is added to the net and to nothing else.</p>
+      month. A bonus, arrears and overtime are paid on top. How much of those counts as wages is for
+      you to say: arrears of basic pay do; overtime, commission
+      and a bonus paid under the bonus law do not. From December 2025 the figure is
+      used for the provident fund and state insurance alike. A reimbursement is added to the net and to nothing else.</p>
     <div tabindex="0" class="tablewrap">
       <table class="breakdown inputs" id="inputs-table">
         <thead>
           <tr>
             <th>Employee</th><th class="num">LOP days</th><th class="num">Bonus</th><th class="num">Arrears</th>
-            <th class="num">Overtime</th><th class="num">Of which PF wages</th><th class="num">Reimbursed</th>
+            <th class="num">Overtime</th><th class="num">Of which wages</th><th class="num">Reimbursed</th>
             <th class="num">Other deductions</th>
           </tr>
         </thead>
@@ -144,7 +155,7 @@
     <div tabindex="0" class="tablewrap">
       <table class="breakdown staff" id="staff-table">
         <thead>
-          <tr><th>Code</th><th>Name</th><th class="num">Monthly pay</th><th class="num">PF wages</th>
+          <tr><th>Code</th><th>Name</th><th class="num">Monthly pay</th><th class="num">PF and ESI wages</th>
             <th>PAN</th><th>UAN</th><th>Fund</th><th>Regime</th><th></th></tr>
         </thead>
         <tbody></tbody>
@@ -198,10 +209,11 @@
     </div>
 
     <h4 class="sub">Monthly pay</h4>
-    <p class="hint">Provident fund is computed on basic wages, dearness allowance and retaining allowance —
-      section 2(b) of the 1952 Act leaves house rent allowance out. State insurance is computed on the whole
-      of the month's pay, because section 2(22) of the 1948 Act defines wages far more widely. So the split
-      below is not cosmetic: the same employee has two different wage figures in the same month.</p>
+    <p class="hint">Provident fund and state insurance are both worked out on wages: all pay, less house rent
+      allowance, conveyance, overtime, commission and the other items section 2(88) of the Code on Social
+      Security, 2020 leaves out. If those come to more than half of the pay, the part above half is added back.
+      So the split below matters. Months to November 2025 use the older rules, with a separate figure for each
+      scheme.</p>
     <div class="row3">
       <div class="field">
         <label for="e-basic">Basic</label>
@@ -231,7 +243,18 @@
       </div>
     </div>
 
+    <div class="row3">
+      <div class="field">
+        <label for="e-otherwages">Of other allowances, how much counts as wages <span class="hint">a special
+          allowance does, conveyance does not; 0 if none</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-otherwages" inputmode="decimal"></div>
+      </div>
+    </div>
+
     <h4 class="sub">Scheme membership</h4>
+    <p class="hint">From 17 September 2026 staff on wages up to ₹25,000 have to be in the provident fund and the
+      pension scheme. Take somebody out of the pension scheme at 58, and do not put in somebody whose wages were
+      above the ceiling when they joined.</p>
     <div class="checks">
       <label><input type="checkbox" id="e-epf"> In the provident fund</label>
       <label><input type="checkbox" id="e-eps"> In the pension scheme</label>
@@ -241,28 +264,41 @@
       <label><input type="checkbox" id="e-nopt"> Exempt from professional tax</label>
     </div>
 
+    <div class="row3">
+      <div class="field">
+        <label for="e-epffrom">In the fund from <span class="hint">only if taken in after joining you</span></label>
+        <div class="inp"><input type="date" id="e-epffrom"></div>
+      </div>
+      <div class="field">
+        <label for="e-epsfrom">In the pension scheme from <span class="hint">only if taken in after joining you</span></label>
+        <div class="inp"><input type="date" id="e-epsfrom"></div>
+      </div>
+    </div>
+
     <h4 class="sub">What the employee has declared</h4>
-    <p class="hint">Section 192(2B) of the Income-tax Act, 1961 lets you take these into account when you
-      estimate the year's tax; rule 26C has the employee furnish them in Form 12BB. Nothing here is verified
+    <p class="hint">You take these into account when you estimate the year's tax: section 392 of the Income-tax
+      Act, 2025. The employee gives you Form 122 for other salary, other income and a house property loss, and
+      Form 124 for savings and other claims. Up to March 2026 it was section 192 of the 1961 Act, with Forms 12B
+      and 12BB. The labels below give the 1961 section first and the 2025 one after it. Nothing here is verified
       by this tool or by you — it is a declaration, and the payslip says so. A regime that does not allow a
       deduction ignores it, and the payslip says that too.</p>
     <div class="row3">
       <div class="field">
-        <label for="e-80c">Section 80C <span class="hint">limited by the rate file</span></label>
+        <label for="e-80c">Section 80C / 123 <span class="hint">limited by the rate file</span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80c" inputmode="decimal"></div>
       </div>
       <div class="field">
-        <label for="e-80ccd">Section 80CCD(1B)</label>
+        <label for="e-80ccd">Section 80CCD(1B) / 124(3)</label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80ccd" inputmode="decimal"></div>
       </div>
       <div class="field">
-        <label for="e-80d">Section 80D</label>
+        <label for="e-80d">Section 80D / 126</label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-80d" inputmode="decimal"></div>
       </div>
     </div>
     <div class="row3">
       <div class="field">
-        <label for="e-othervia">Other Chapter VI-A</label>
+        <label for="e-othervia">Other Chapter VI-A / VIII</label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-othervia" inputmode="decimal"></div>
       </div>
       <div class="field">
@@ -276,7 +312,7 @@
     </div>
     <div class="row3">
       <div class="field">
-        <label for="e-prevsal">Previous employer's salary <span class="hint">section 192(2)</span></label>
+        <label for="e-prevsal">Previous employer's salary <span class="hint">section 192(2) / 392(4)</span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-prevsal" inputmode="decimal"></div>
       </div>
       <div class="field">
@@ -284,7 +320,7 @@
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-prevtds" inputmode="decimal"></div>
       </div>
       <div class="field">
-        <label for="e-nps">Employer's pension contribution <span class="hint">a month, section 80CCD(2)</span></label>
+        <label for="e-nps">Employer's pension contribution <span class="hint">a month, section 80CCD(2) / 124(1)</span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="e-nps" inputmode="decimal"></div>
       </div>
     </div>
@@ -318,18 +354,25 @@
         <div class="inp has-suf"><input type="text" id="c-epf-eps" inputmode="decimal"><span class="suf">%</span></div></div>
     </div>
     <div class="row3">
-      <div class="field"><label for="c-epf-ceiling">Wage ceiling</label>
+      <div class="field"><label for="c-epf-ceiling">Wage ceiling <span class="hint" data-ceiling-until></span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-ceiling" inputmode="decimal"></div></div>
-      <div class="field"><label for="c-epf-pceiling">Pension wage ceiling</label>
+      <div class="field"><label for="c-epf-pceiling">Pension wage ceiling <span class="hint" data-ceiling-until></span></label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-pceiling" inputmode="decimal"></div></div>
-      <div class="field"><label for="c-epf-edli">Insurance scheme rate <span class="hint">%</span></label>
-        <div class="inp has-suf"><input type="text" id="c-epf-edli" inputmode="decimal"><span class="suf">%</span></div></div>
+      <div class="field"><label for="c-epf-iceiling">Insurance wage ceiling <span class="hint" data-ceiling-until></span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-iceiling" inputmode="decimal"></div></div>
     </div>
+    <div id="later-ceilings"></div>
     <div class="row3">
       <div class="field"><label for="c-epf-admin">Administrative charge <span class="hint">%</span></label>
         <div class="inp has-suf"><input type="text" id="c-epf-admin" inputmode="decimal"><span class="suf">%</span></div></div>
       <div class="field"><label for="c-epf-adminmin">Minimum charge a month</label>
         <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-adminmin" inputmode="decimal"></div></div>
+      <div class="field"><label for="c-epf-nomember">Charge in a month with no member</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="c-epf-nomember" inputmode="decimal"></div></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="c-epf-edli">Insurance scheme rate <span class="hint">%</span></label>
+        <div class="inp has-suf"><input type="text" id="c-epf-edli" inputmode="decimal"><span class="suf">%</span></div></div>
       <div class="field"><label for="c-epf-round">Rounding</label><select id="c-epf-round"></select></div>
     </div>
 
@@ -386,7 +429,7 @@
     <p class="hint">Everything, including the slab schedules and the example professional tax bands. Edit it
       here and save, or edit the file on disk and restart. It is refused if it will not validate, and the
       rates in use do not change until it does.</p>
-    <textarea id="config-json" spellcheck="false" rows="18"></textarea>
+    <textarea aria-label="The whole rate file" id="config-json" spellcheck="false" rows="18"></textarea>
     <div class="btnrow">
       <button class="btn primary" type="button" id="save-json">Save the file</button>
       <button class="btn ghost" type="button" id="reload-json">Reload it from disk</button>
@@ -411,7 +454,7 @@
         <div class="inp"><input type="text" id="x-pf" maxlength="40"></div></div>
       <div class="field"><label for="x-esic">Insurance employer code</label>
         <div class="inp"><input type="text" id="x-esic" maxlength="40"></div></div>
-      <div class="field"><label for="x-tan">TAN <span class="hint">section 203A</span></label>
+      <div class="field"><label for="x-tan">TAN <span class="hint">section 397(1), once 203A</span></label>
         <div class="inp"><input type="text" id="x-tan" maxlength="10" placeholder="BLRT12345E"></div></div>
     </div>
     <div class="row2">

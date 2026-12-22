@@ -37,10 +37,9 @@ type Config struct {
 
 // EPFConfig is provident fund, pension and the deposit-linked insurance.
 //
-// The scheme: the Employees' Provident Funds and Miscellaneous Provisions Act,
-// 1952, and under it the Employees' Provident Funds Scheme, 1952, the
-// Employees' Pension Scheme, 1995 and the Employees' Deposit Linked Insurance
-// Scheme, 1976. The employer's share is not all provident fund: part of it
+// The scheme: Chapter III of the Code on Social Security, 2020, and under it the
+// Employees' Provident Funds, Pension and Deposit Linked Insurance Schemes of
+// 2026, which replaced the Act of 1952 and its schemes. The employer's share is not all provident fund: part of it
 // goes to the pension scheme, and the split is what makes a monthly
 // contribution three numbers rather than one.
 type EPFConfig struct {
@@ -49,15 +48,14 @@ type EPFConfig struct {
 	Verify  string `json:"verify"`
 
 	// EmployeeRateBP and EmployerRateBP are each applied to the month's
-	// provident fund wages. Section 6 of the Act sets the statutory rate at
-	// ten per cent and empowers the Central Government to raise it to twelve;
-	// twelve applies to most establishments and ten to the classes listed in
-	// the notification, so this is a field and not a constant.
+	// provident fund wages. Twelve per cent applies to most establishments
+	// and ten to the classes listed in the notification, so this is a field and
+	// not a constant.
 	EmployeeRateBP BasisPoints `json:"employeeRateBP"`
 	EmployerRateBP BasisPoints `json:"employerRateBP"`
 
 	// PensionRateBP is the slice of the employer's share that goes to the
-	// Employees' Pension Scheme, 1995 instead of to the provident fund. The
+	// Employees' Pension Scheme instead of to the provident fund. The
 	// remainder of the employer's share — EmployerRateBP minus this — goes to
 	// the fund. It is applied to the pension wage, which carries its own
 	// ceiling.
@@ -67,6 +65,9 @@ type EPFConfig struct {
 	// paid on the excess. An employer and employee may agree to contribute on
 	// the full wage instead, which is the per-employee "contributeOnFullWage"
 	// option.
+	//
+	// WageCeiling, PensionWageCeiling and EDLIWageCeiling hold up to the first
+	// date in CeilingsFrom, which carries every later set.
 	WageCeiling Paise `json:"wageCeiling"`
 
 	// PensionWageCeiling is the ceiling on the pension wage. It is a separate
@@ -76,9 +77,13 @@ type EPFConfig struct {
 	PensionWageCeiling Paise `json:"pensionWageCeiling"`
 
 	// EDLIRateBP and EDLIWageCeiling are the employer's contribution to the
-	// Employees' Deposit Linked Insurance Scheme, 1976.
+	// Employees' Deposit Linked Insurance Scheme.
 	EDLIRateBP      BasisPoints `json:"edliRateBP"`
 	EDLIWageCeiling Paise       `json:"edliWageCeiling"`
+
+	// CeilingsFrom is each later set of ceilings with the day it began, oldest
+	// first. A month a new set begins inside is worked out day by day.
+	CeilingsFrom []EPFCeilings `json:"ceilingsFrom"`
 
 	// AdminChargesRateBP is the administrative charge the employer pays on
 	// provident fund wages, with a monthly floor per establishment.
@@ -89,16 +94,44 @@ type EPFConfig struct {
 	AdminChargesMinimum    Paise       `json:"adminChargesMinimum"`
 	EDLIAdminChargesRateBP BasisPoints `json:"edliAdminChargesRateBP"`
 
+	// AdminChargesNoMembers is the charge for a month in which an establishment
+	// with a code has no contributing member. It is missing from a file saved
+	// before the tool knew of it, and the employer is then told so.
+	AdminChargesNoMembers *Paise `json:"adminChargesNoMembers"`
+
 	// Rounding takes each contribution to a whole rupee.
 	Rounding Rounding `json:"rounding"`
 }
 
+// EPFCeilings is one set of provident fund ceilings and the day it began.
+type EPFCeilings struct {
+	From               Date   `json:"from"`
+	WageCeiling        Paise  `json:"wageCeiling"`
+	PensionWageCeiling Paise  `json:"pensionWageCeiling"`
+	EDLIWageCeiling    Paise  `json:"edliWageCeiling"`
+	Source             string `json:"source"`
+}
+
+// CeilingsOn is the set of ceilings in force on a day.
+func (e EPFConfig) CeilingsOn(d Date) EPFCeilings {
+	at := EPFCeilings{
+		WageCeiling: e.WageCeiling, PensionWageCeiling: e.PensionWageCeiling, EDLIWageCeiling: e.EDLIWageCeiling,
+	}
+	for _, later := range e.CeilingsFrom {
+		if later.From.After(d) {
+			break
+		}
+		at = later
+	}
+	return at
+}
+
 // ESIConfig is the Employees' State Insurance contribution.
 //
-// The scheme: the Employees' State Insurance Act, 1948, with the rates and the
-// wage limit for coverage set by the Employees' State Insurance (Central)
-// Rules, 1950 — rule 51 for the rates, rule 50 for the wage limit, rule 52 for
-// the exemption of the lowest-paid employees from their own share.
+// The scheme: Chapter IV of the Code on Social Security, 2020, with the rates in
+// rule 19 of the Social Security (Central) Rules, 2026 and the wage limit for
+// coverage in S.O. 6339(E) — the figures the Employees' State Insurance
+// (Central) Rules, 1950 had before it.
 type ESIConfig struct {
 	Enabled bool   `json:"enabled"`
 	Source  string `json:"source"`
@@ -120,7 +153,7 @@ type ESIConfig struct {
 
 	// ContinueThroughPeriod carries coverage to the end of the contribution
 	// period for an employee whose wages cross the ceiling in the middle of
-	// one — the proviso to rule 50. Switching it off stops coverage in the
+	// one. Switching it off stops coverage in the
 	// month the wage rises, which is not what the rule says; it is here so an
 	// employer whose region has been told otherwise can follow what they were
 	// told.
@@ -198,7 +231,7 @@ type SurchargeSlab struct {
 	RateBP BasisPoints `json:"rateBP"`
 }
 
-// Rebate is the section 87A rebate: if total income is at or below
+// Rebate is the rebate of section 156, once section 87A: if total income is at or below
 // MaxTotalIncome, the tax is reduced by up to MaxRebate.
 type Rebate struct {
 	Section        string `json:"section"`
@@ -225,12 +258,12 @@ type Regime struct {
 
 	Slabs []TaxSlab `json:"slabs"`
 
-	// StandardDeduction is the deduction from salary under section 16(ia) of
-	// the Income-tax Act, 1961. It differs between the regimes.
+	// StandardDeduction is the standard deduction from salary; TaxLaw has its
+	// section, and those of the deductions below, for each Act. It differs between the regimes.
 	StandardDeduction Paise `json:"standardDeduction"`
 
-	// AllowProfessionalTax allows the deduction of professional tax paid,
-	// under section 16(iii). AllowChapterVIA allows the Chapter VI-A
+	// AllowProfessionalTax allows the deduction of professional tax paid.
+	// AllowChapterVIA allows the Chapter VI-A
 	// deductions an employee has declared — 80C, 80D and the rest.
 	// AllowHousePropertyLoss allows a declared loss from house property to be
 	// set off against salary. AllowEmployerNPS allows the employer's own
@@ -259,8 +292,8 @@ type DeductionLimits struct {
 
 // TDSConfig is tax deducted at source on salary.
 //
-// The obligation: section 192 of the Income-tax Act, 1961 — the person paying
-// salary deducts tax "at the average rate of income-tax computed on the basis
+// The obligation: section 392 of the Income-tax Act, 2025, and section 192 of
+// the 1961 Act for months to March 2026 — the person paying salary deducts tax "at the average rate of income-tax computed on the basis
 // of the rates in force for the financial year in which the payment is made,
 // on the estimated income of the assessee under this head for that financial
 // year". That is the method this tool implements. The rates in force come from
@@ -304,6 +337,7 @@ type TDSConfig struct {
 // getting them wrong would be worse than not having them: a payroll that needs
 // them is told to enter them.
 func DefaultConfig() Config {
+	noMembers := noMemberAdminCharge
 	return Config{
 		Version: ConfigVersion,
 		Notice: "Every rate, wage ceiling, threshold and slab in this file is yours to set. " +
@@ -313,28 +347,32 @@ func DefaultConfig() Config {
 
 		EPF: EPFConfig{
 			Enabled: true,
-			Source: "Employees' Provident Funds and Miscellaneous Provisions Act, 1952; " +
-				"Employees' Provident Funds Scheme, 1952; Employees' Pension Scheme, 1995; " +
-				"Employees' Deposit Linked Insurance Scheme, 1976",
+			Source: "Code on Social Security, 2020, Chapter III; Employees' Provident Funds " +
+				"Scheme, 2026, Employees' Pension Scheme, 2026 and Employees' Deposit Linked " +
+				"Insurance Scheme, 2026, from 29 June 2026 (before that, the schemes of 1952, 1995 " +
+				"and 1976); wage ceiling: S.O. 5109(E), 17 September 2026",
 			Verify:                 VerifyNotice,
 			EmployeeRateBP:         1200,
 			EmployerRateBP:         1200,
 			PensionRateBP:          833,
-			WageCeiling:            Rupees(15000),
-			PensionWageCeiling:     Rupees(15000),
+			WageCeiling:            oldEPFCeiling,
+			PensionWageCeiling:     oldEPFCeiling,
 			EDLIRateBP:             50,
-			EDLIWageCeiling:        Rupees(15000),
+			EDLIWageCeiling:        oldEPFCeiling,
+			CeilingsFrom:           []EPFCeilings{shippedCeilings()},
 			AdminChargesRateBP:     50,
 			AdminChargesMinimum:    Rupees(500),
 			EDLIAdminChargesRateBP: 0,
+			AdminChargesNoMembers:  &noMembers,
 			Rounding:               RoundNearest,
 		},
 
 		ESI: ESIConfig{
 			Enabled: true,
-			Source: "Employees' State Insurance Act, 1948; Employees' State Insurance " +
-				"(Central) Rules, 1950 — rule 50 (wage limit), rule 51 (rates), " +
-				"rule 52 (exemption from the employee's own share)",
+			Source: "Code on Social Security, 2020, Chapter IV; Social Security (Central) " +
+				"Rules, 2026, rule 19 (rates); S.O. 6339(E) (wage limit, 21 November 2026). " +
+				"The figures are the ones the Employees' State Insurance (Central) Rules, 1950 " +
+				"had before",
 			Verify:                VerifyNotice,
 			EmployeeRateBP:        75,
 			EmployerRateBP:        325,
@@ -386,9 +424,10 @@ func DefaultConfig() Config {
 
 		TDS: TDSConfig{
 			Enabled: true,
-			Source: "Income-tax Act, 1961, section 192 (deduction at the average rate on the " +
-				"estimated salary income for the financial year); the rates in force come from " +
-				"the First Schedule to the annual Finance Act",
+			Source: "Income-tax Act, 2025, section 392 (deduction at the average rate on the " +
+				"estimated salary income for the tax year), from April 2026; Income-tax Act, 1961, " +
+				"section 192, for months to March 2026; the rates in force come from section 202 " +
+				"and the annual Finance Act",
 			Verify:        VerifyNotice,
 			CessRateBP:    400,
 			CessLabel:     "Health and Education Cess",
@@ -407,14 +446,15 @@ func DefaultConfig() Config {
 
 			Regimes: map[string]Regime{
 				"new-fy2025-26": {
-					Label: "New regime, section 115BAC — schedule written for FY 2025-26",
-					Source: "Income-tax Act, 1961, section 115BAC(1A); rates as enacted by the " +
-						"Finance Act, 2025 for the financial year 2025-26. Standard deduction " +
-						"under section 16(ia). Rebate under section 87A.",
-					Note: "The key carries the financial year on purpose. These are the figures " +
-						"for FY 2025-26 and they are not the figures for any other year. Copy the " +
-						"entry, rename it for your year and put in that year's Finance Act " +
-						"schedule before running a payroll for a later year.",
+					Label: "New regime — schedule for FY 2025-26, the same for tax year 2026-27",
+					Source: "Income-tax Act, 2025, section 202(1) (rates), section 19(1) (standard " +
+						"deduction) and section 156 (rebate), for tax year 2026-27; Income-tax Act, " +
+						"1961, sections 115BAC(1A), 16(ia) and 87A, for FY 2025-26.",
+					Note: "The key carries the year the schedule was first written for. The figures " +
+						"are the same for FY 2025-26 and tax year 2026-27, and they are not the " +
+						"figures for any other year. Copy the entry, rename it for your year and " +
+						"put in that year's Finance Act schedule before running a payroll for a " +
+						"later year.",
 					Verify: VerifyNotice,
 					Slabs: []TaxSlab{
 						{UpTo: Rupees(400000), RateBP: 0},
@@ -442,9 +482,10 @@ func DefaultConfig() Config {
 				"old": {
 					Label: "Old regime — the ordinary slab rates for an individual below sixty",
 					Source: "Part III of the First Schedule to the annual Finance Act " +
-						"(the rates in force for the financial year). Standard deduction under " +
-						"section 16(ia); professional tax under section 16(iii); Chapter VI-A " +
-						"deductions; set-off of a loss from house property under section 71.",
+						"(the rates in force for the year). Income-tax Act, 2025: section 19(1) " +
+						"(standard deduction and professional tax), Chapter VIII deductions, section " +
+						"109 (loss from house property), section 156 (rebate). To March 2026, the " +
+						"1961 Act: sections 16(ia), 16(iii), Chapter VI-A, 71 and 87A.",
 					Note: "These slabs are the ones that have applied to an individual below sixty " +
 						"for several years, but the rates in force are whatever the Finance Act for " +
 						"your year says. A resident of sixty or more, or of eighty or more, has a " +
@@ -497,6 +538,9 @@ func (c *Config) Normalise() {
 	if c.TDS.Rounding == "" {
 		c.TDS.Rounding = RoundNearest
 	}
+	sort.SliceStable(c.EPF.CeilingsFrom, func(i, j int) bool {
+		return c.EPF.CeilingsFrom[i].From.Before(c.EPF.CeilingsFrom[j].From)
+	})
 	if c.PT.Schedules == nil {
 		c.PT.Schedules = map[string]PTSchedule{}
 	}
@@ -612,6 +656,31 @@ func (e EPFConfig) validate() error {
 	} {
 		if err := nonNegative(label, amount); err != nil {
 			return err
+		}
+	}
+	if e.AdminChargesNoMembers != nil {
+		if err := nonNegative("the admin charge with no member", *e.AdminChargesNoMembers); err != nil {
+			return err
+		}
+	}
+	for i, set := range e.CeilingsFrom {
+		if set.From.Zero() {
+			return fmt.Errorf("a later set of wage ceilings has no \"from\" date")
+		}
+		if err := set.From.Validate(); err != nil {
+			return err
+		}
+		if i > 0 && set.From == e.CeilingsFrom[i-1].From {
+			return fmt.Errorf("two sets of wage ceilings begin on %s", set.From)
+		}
+		for label, amount := range map[string]Paise{
+			"the wage ceiling":           set.WageCeiling,
+			"the pension wage ceiling":   set.PensionWageCeiling,
+			"the insurance wage ceiling": set.EDLIWageCeiling,
+		} {
+			if err := nonNegative(fmt.Sprintf("%s from %s", label, set.From), amount); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

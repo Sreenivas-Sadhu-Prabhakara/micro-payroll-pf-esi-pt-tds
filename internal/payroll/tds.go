@@ -18,13 +18,13 @@ type NamedAmount struct {
 	Amount Paise  `json:"amount"`
 }
 
-// TaxEstimate is the whole section 192 computation for one employee for one
+// TaxEstimate is the whole salary tax computation for one employee for one
 // financial year, as it stands in one month.
 //
-// Section 192(1) of the Income-tax Act, 1961: tax is deducted "at the average
-// rate of income-tax computed on the basis of the rates in force for the
-// financial year in which the payment is made, on the estimated income of the
-// assessee under this head for that financial year". So the month's deduction
+// Section 392(1) of the Income-tax Act, 2025, as section 192(1) of the 1961 Act
+// before it: tax is deducted "at the average rate of income-tax computed on the
+// basis of the rates in force for the tax year in which the payment is made, on
+// the estimated income of the assessee under this head for such year". So the month's deduction
 // is not a slice of the month's pay — it is a slice of a projection of the
 // whole year, revised every month as the facts change. An employee who gets a
 // rise in October sees their deduction jump, because the projection for the
@@ -49,7 +49,7 @@ type TaxEstimate struct {
 	PreviousEmployer Paise `json:"previousEmployerSalary"`
 	GrossSalary      Paise `json:"grossSalary"`
 
-	// The deductions from salary, in the order section 16 takes them.
+	// The deductions from salary, in the order the Act takes them.
 	StandardDeduction Paise `json:"standardDeduction"`
 	ProfessionalTax   Paise `json:"professionalTax"`
 	IncomeFromSalary  Paise `json:"incomeFromSalary"`
@@ -84,7 +84,7 @@ type TaxEstimate struct {
 	Notes    []string `json:"notes"`
 }
 
-// TaxInput is everything the section 192 estimate needs that is not in the
+// TaxInput is everything the estimate needs that is not in the
 // employee record or the config.
 type TaxInput struct {
 	Month Month
@@ -100,7 +100,7 @@ type TaxInput struct {
 	RecurringMonthly Paise
 
 	// ProfessionalTaxPaidSoFar and ProfessionalTaxThisMonth, plus the expected
-	// amount in the months that remain, give the section 16(iii) deduction.
+	// amount in the months that remain, give the deduction for it.
 	ProfessionalTaxSoFar     Paise
 	ProfessionalTaxThisMonth Paise
 	ProfessionalTaxRecurring Paise
@@ -110,9 +110,10 @@ type TaxInput struct {
 	DeductedSoFar Paise
 }
 
-// EstimateTax runs the section 192 computation.
+// EstimateTax runs the computation.
 func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	fy := FYOf(in.Month)
+	law := TaxLawFor(in.Month)
 	out := TaxEstimate{
 		FinancialYear:    fy.Label(),
 		AssessmentYear:   fy.AssessmentYearLabel(),
@@ -145,7 +146,7 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	}
 	out.Computed = true
 
-	// ---- the projection, section 192(1) ----
+	// ---- the projection ----
 	monthsAfterThis := out.MonthsRemaining - 1
 	out.SalaryPaidSoFar = in.SalaryPaidSoFar
 	out.SalaryThisMonth = in.SalaryThisMonth
@@ -154,13 +155,13 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	out.GrossSalary = out.SalaryPaidSoFar + out.SalaryThisMonth + out.SalaryProjected + out.PreviousEmployer
 	if out.PreviousEmployer > 0 {
 		out.Notes = append(out.Notes,
-			"The previous employer's salary and the tax they deducted have been taken in, which an "+
-				"employee who changed jobs during the year furnishes under section 192(2) of the "+
-				"Income-tax Act, 1961. Without them the slabs are applied twice from the bottom "+
-				"and too little is deducted.")
+			fmt.Sprintf("The previous employer's salary and the tax they deducted have been taken in, which an "+
+				"employee who changed jobs during the year furnishes under section %s of the "+
+				"%s. Without them the slabs are applied twice from the bottom "+
+				"and too little is deducted.", law.PreviousEmployer, law.Act))
 	}
 
-	// ---- section 16 ----
+	// ---- deductions from salary ----
 	out.StandardDeduction = Min(regime.StandardDeduction, Max(out.GrossSalary, 0))
 	if regime.AllowProfessionalTax {
 		out.ProfessionalTax = in.ProfessionalTaxSoFar + in.ProfessionalTaxThisMonth +
@@ -172,7 +173,7 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	}
 	out.IncomeFromSalary = Max(out.GrossSalary-out.StandardDeduction-out.ProfessionalTax, 0)
 
-	// ---- other heads, section 192(2B) ----
+	// ---- other heads ----
 	//
 	// Other income the employee has declared is added. A declared loss is not
 	// set off, with the one exception the sub-section makes for a loss from
@@ -185,9 +186,10 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 		if out.HousePropertySetOff > 0 {
 			out.Notes = append(out.Notes, fmt.Sprintf(
 				"A loss from house property of %s has been set off against salary, which section "+
-					"192(2B) of the Income-tax Act, 1961 allows the employer to take into account. "+
-					"The set-off against other heads is limited to %s by section 71(3A).",
-				out.HousePropertySetOff, cfg.TDS.Limits.HousePropertySetOff))
+					"%s of the %s allows the employer to take into account. "+
+					"The set-off against other heads is limited to %s by section %s.",
+				out.HousePropertySetOff, law.HouseLoss, law.Act, cfg.TDS.Limits.HousePropertySetOff,
+				law.HouseLossLimit))
 		}
 	} else if e.Declarations.HousePropertyLoss > 0 {
 		out.Notes = append(out.Notes, fmt.Sprintf(
@@ -196,17 +198,17 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	}
 	out.GrossTotalIncome = Max(out.IncomeFromSalary+out.OtherIncome-out.HousePropertySetOff, 0)
 
-	// ---- Chapter VI-A ----
+	// ---- declared deductions ----
 	if regime.AllowChapterVIA {
 		for _, item := range []struct {
 			label string
 			value Paise
 			limit Paise
 		}{
-			{"Section 80C", e.Declarations.Section80C, cfg.TDS.Limits.Section80C},
-			{"Section 80CCD(1B)", e.Declarations.Section80CCD1B, cfg.TDS.Limits.Section80CCD1B},
-			{"Section 80D", e.Declarations.Section80D, cfg.TDS.Limits.Section80D},
-			{"Other Chapter VI-A declared", e.Declarations.OtherChapterVIA, 0},
+			{"Section " + law.Savings, e.Declarations.Section80C, cfg.TDS.Limits.Section80C},
+			{"Section " + law.OwnPension, e.Declarations.Section80CCD1B, cfg.TDS.Limits.Section80CCD1B},
+			{"Section " + law.HealthInsurance, e.Declarations.Section80D, cfg.TDS.Limits.Section80D},
+			{"Other " + law.DeductionsChapter + " declared", e.Declarations.OtherChapterVIA, 0},
 		} {
 			allowed := item.value
 			if item.limit > 0 && allowed > item.limit {
@@ -224,24 +226,24 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 	if regime.AllowEmployerNPS && e.Declarations.EmployerNPSMonthly > 0 {
 		annual := e.Declarations.EmployerNPSMonthly * 12
 		out.ChapterVIADetail = append(out.ChapterVIADetail,
-			NamedAmount{Label: "Section 80CCD(2) — the employer's pension contribution", Amount: annual})
+			NamedAmount{Label: "Section " + law.EmployerPension + " — the employer's pension contribution", Amount: annual})
 		out.ChapterVIA += annual
 	}
 	if out.ChapterVIA > out.GrossTotalIncome {
 		out.Notes = append(out.Notes, fmt.Sprintf(
-			"The Chapter VI-A deductions come to %s, more than the gross total income of %s, so "+
+			"The %s deductions come to %s, more than the gross total income of %s, so "+
 				"they have been limited to it: these deductions cannot produce a loss.",
-			out.ChapterVIA, out.GrossTotalIncome))
+			law.DeductionsChapter, out.ChapterVIA, out.GrossTotalIncome))
 		out.ChapterVIA = out.GrossTotalIncome
 	}
 
-	// ---- total income, section 288A rounding ----
+	// ---- total income, to the nearest ten rupees ----
 	out.TotalIncome = roundToNearest(Max(out.GrossTotalIncome-out.ChapterVIA, 0), Rupees(10))
 
 	// ---- the rates in force ----
 	out.TaxOnTotalIncome, out.Slabs = taxOnSlabs(regime.Slabs, out.TotalIncome)
 
-	out.RebateSection = regime.Rebate.Section
+	out.RebateSection = law.rebateSection(regime.Rebate.Section)
 	out.TaxAfterRebate = out.TaxOnTotalIncome
 	if regime.Rebate.MaxRebate > 0 && out.TotalIncome <= regime.Rebate.MaxTotalIncome {
 		out.Rebate = Min(out.TaxOnTotalIncome, regime.Rebate.MaxRebate)
@@ -257,7 +259,7 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 				"Total income of %s is just above the rebate ceiling of %s, so the tax has been "+
 					"held to the %s by which it exceeds the ceiling. Marginal relief on the "+
 					"section %s rebate.",
-				out.TotalIncome, regime.Rebate.MaxTotalIncome, excess, regime.Rebate.Section))
+				out.TotalIncome, regime.Rebate.MaxTotalIncome, excess, out.RebateSection))
 		}
 	}
 
@@ -274,7 +276,7 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 			out.TotalIncome, cfg.TDS.SurchargeWarnAbove))
 	}
 
-	// ---- cess, and section 288B rounding ----
+	// ---- cess, to the nearest ten rupees ----
 	out.Cess = cfg.TDS.CessRateBP.Apply(out.TaxAfterRebate + out.Surcharge)
 	out.TotalTax = roundToNearest(out.TaxAfterRebate+out.Surcharge+out.Cess, Rupees(10))
 
@@ -297,10 +299,8 @@ func EstimateTax(cfg Config, e Employee, in TaxInput) TaxEstimate {
 
 	if e.PAN == "" {
 		out.Warnings = append(out.Warnings,
-			"No permanent account number is on the register for this employee. Section 206AA of "+
-				"the Income-tax Act, 1961 requires tax to be deducted at a higher rate where the "+
-				"deductee has not furnished one, and the quarterly statement cannot be filed "+
-				"without it. This tool has not applied any higher rate.")
+			"No permanent account number is on the register for this employee, and the quarterly "+
+				"statement cannot be filed without it. "+law.missingPAN())
 	}
 
 	return out
@@ -374,8 +374,8 @@ func surchargeOn(regime Regime, totalIncome, taxAfterRebate Paise) (surcharge, r
 }
 
 // roundToNearest rounds an amount to the nearest multiple of step, half up,
-// which is how sections 288A and 288B of the Income-tax Act, 1961 round the
-// total income and the tax payable.
+// which is how section 516 of the Income-tax Act, 2025, and sections 288A and
+// 288B of the 1961 Act before it, round the total income and the tax payable.
 func roundToNearest(amount, step Paise) Paise {
 	if step <= 0 {
 		return amount

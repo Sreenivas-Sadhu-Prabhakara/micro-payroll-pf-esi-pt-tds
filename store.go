@@ -147,6 +147,19 @@ func (s *Store) SetConfig(cfg payroll.Config) error {
 	return s.saveConfig()
 }
 
+// TakeCurrentRates replaces the figures in the saved rate file that the law has
+// overtaken. The new file is saved before it is used.
+func (s *Store) TakeCurrentRates() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current := s.config.TakeCurrentRates()
+	if err := writeJSONFile(s.configPath, current); err != nil {
+		return err
+	}
+	s.config = current
+	return nil
+}
+
 // ReplaceEmployees swaps the whole staff list, used by an import that replaces
 // the register rather than merging into it. The establishment details and the
 // posted months are kept, because a spreadsheet of employees says nothing

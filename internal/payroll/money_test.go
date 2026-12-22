@@ -143,8 +143,11 @@ func TestFinancialYearAndPeriods(t *testing.T) {
 	if got := FYOf(april).Label(); got != "2026-27" {
 		t.Errorf("FY label = %q, want 2026-27", got)
 	}
-	if got := FYOf(april).AssessmentYearLabel(); got != "2027-28" {
-		t.Errorf("AY label = %q, want 2027-28", got)
+	if got := FYOf(april).AssessmentYearLabel(); got != "" {
+		t.Errorf("AY label = %q; the 2025 Act has only the tax year", got)
+	}
+	if got := FYOf(NewMonth(2026, time.March)).AssessmentYearLabel(); got != "2026-27" {
+		t.Errorf("AY label = %q, want 2026-27", got)
 	}
 	if got := FYOf(april).MonthsRemaining(april); got != 12 {
 		t.Errorf("months remaining in April = %d, want 12", got)

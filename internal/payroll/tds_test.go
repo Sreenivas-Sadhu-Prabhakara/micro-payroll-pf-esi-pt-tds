@@ -270,7 +270,7 @@ func TestMissingPANIsWarnedAbout(t *testing.T) {
 	got := taxOn(t, cfg, e, Rupees(200000))
 	found := false
 	for _, w := range got.Warnings {
-		if containsFold(w, "206AA") {
+		if containsFold(w, "397(2)") {
 			found = true
 		}
 	}

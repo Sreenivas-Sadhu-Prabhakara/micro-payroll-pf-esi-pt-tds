@@ -32,10 +32,13 @@ type Payslip struct {
 	// the gross would inflate every statutory base at once.
 	GrossEarned    Paise `json:"grossEarned"`
 	Reimbursements Paise `json:"reimbursements"`
-	// PFWagesEarned is basic plus dearness plus retaining allowance as earned,
-	// plus whatever part of the extras the employer marked as fund wages.
-	PFWagesEarned Paise `json:"pfWagesEarned"`
-	// TaxableEarnings is what goes into the section 192 projection: the gross,
+	// PFWagesEarned is the month's wages for the provident fund, before any
+	// ceiling: from December 2025 the one figure for the fund and for state
+	// insurance, with WagesAddedBack in it. WageNotes says how it was reached.
+	PFWagesEarned  Paise    `json:"pfWagesEarned"`
+	WagesAddedBack Paise    `json:"wagesAddedBack"`
+	WageNotes      []string `json:"wageNotes"`
+	// TaxableEarnings is what goes into the tax projection: the gross,
 	// without reimbursements.
 	TaxableEarnings Paise `json:"taxableEarnings"`
 
@@ -70,7 +73,7 @@ func (p Payslip) Deductions() []NamedAmount {
 		out = append(out, NamedAmount{Label: "Professional tax", Amount: p.PT.Amount})
 	}
 	if p.Tax.ThisMonth != 0 {
-		out = append(out, NamedAmount{Label: "Tax deducted at source, section 192", Amount: p.Tax.ThisMonth})
+		out = append(out, NamedAmount{Label: "Tax deducted at source, section " + TaxLawFor(p.Month).SalaryTDS, Amount: p.Tax.ThisMonth})
 	}
 	if p.OtherDeductions != 0 {
 		out = append(out, NamedAmount{Label: "Other deductions", Amount: p.OtherDeductions})
@@ -257,12 +260,12 @@ func (r *Register) Compute(cfg Config, m Month, inputs []MonthlyInput) (RunResul
 	}
 
 	out.Totals = totalise(out.Lines)
-	charge, edliCharge, note := AdminCharges(cfg.EPF, out.Totals.PFWages, out.Totals.PFMembers)
+	charge, edliCharge, note := AdminCharges(cfg.EPF, out.Totals.PFWages, out.Totals.PFMembers, r.Establishment.PFCode != "")
 	out.Totals.AdminCharges, out.Totals.EDLIAdminCharges, out.AdminNote = charge, edliCharge, note
 	out.Totals.EmployerStatCost += charge + edliCharge
 	out.Totals.CostToEmployer += charge + edliCharge
 
-	out.Warnings = gatherWarnings(cfg, out)
+	out.Warnings = append(r.lawWarnings(cfg, m), gatherWarnings(cfg, out)...)
 	sort.SliceStable(out.Lines, func(i, j int) bool { return out.Lines[i].Code < out.Lines[j].Code })
 	return out, nil
 }
@@ -314,7 +317,24 @@ func (r *Register) payslip(cfg Config, e Employee, m Month, in MonthlyInput) Pay
 	}
 
 	slip.GrossEarned = basic + da + retaining + hra + other + in.Extras()
-	slip.PFWagesEarned = basic + da + retaining + in.PFEligibleExtras
+	regular := basic + da + retaining
+	slip.PFWagesEarned = regular + in.PFEligibleExtras
+	esiWages, coverageWages := slip.GrossEarned, slip.GrossEarned-in.Extras()
+	if uniformWages(m) {
+		regular += prorate(e.Pay.allowancesAsWages(), paid, days)
+		slip.PFWagesEarned, slip.WagesAddedBack = halfTest(regular+in.PFEligibleExtras, slip.GrossEarned)
+		esiWages = slip.PFWagesEarned
+		coverageWages, _ = halfTest(regular, coverageWages)
+		slip.WageNotes = []string{fmt.Sprintf(
+			"Wages are %s, for the provident fund and state insurance alike: pay of %s less the excluded "+
+				"items of %s. Code on Social Security, 2020, section 2(88).",
+			slip.PFWagesEarned, slip.GrossEarned, slip.GrossEarned-regular-in.PFEligibleExtras)}
+		if slip.WagesAddedBack > 0 {
+			slip.WageNotes = append(slip.WageNotes, fmt.Sprintf(
+				"The excluded items are more than half of the pay, so the %s above half has been added "+
+					"back to wages.", slip.WagesAddedBack))
+		}
+	}
 	slip.TaxableEarnings = slip.GrossEarned
 
 	if slip.PartMonth {
@@ -325,15 +345,15 @@ func (r *Register) payslip(cfg Config, e Employee, m Month, in MonthlyInput) Pay
 	}
 
 	// ---- the schemes, in the order they are computed ----
-	slip.EPF = ComputeEPF(cfg.EPF, e, slip.PFWagesEarned, slip.GrossEarned)
-	slip.ESI = ComputeESI(cfg.ESI, e, slip.GrossEarned, m, days, r.CoveredEarlierInESIPeriod(e.Code, m))
+	slip.EPF = ComputeEPF(cfg.EPF, e, slip.PFWagesEarned, slip.GrossEarned, m)
+	slip.ESI = ComputeESI(cfg.ESI, e, esiWages, coverageWages, m, days, r.CoveredEarlierInESIPeriod(e.Code, m))
 
 	ptKey, ptSchedule, havePT := ScheduleForEmployee(cfg, e)
 	ytd := r.YTDFor(e.Code, m)
 	slip.PT = ComputeProfessionalTax(cfg.PT, ptKey, ptSchedule, havePT, e, slip.GrossEarned, m, ytd.ProfessionalTax)
 
 	// The professional tax expected in each month that remains, for the
-	// section 16(iii) projection: this month's amount, which is the only
+	// year's projection: this month's amount, which is the only
 	// honest estimate available in a schedule that bands on the wage.
 	slip.Tax = EstimateTax(cfg, e, TaxInput{
 		Month:                    m,
@@ -429,6 +449,7 @@ func gatherWarnings(cfg Config, run RunResult) []string {
 				"deducted at source.")
 		}
 	}
+	law := TaxLawFor(run.Month)
 	missingPAN, missingUAN, missingESIC := []string{}, []string{}, []string{}
 	for _, line := range run.Lines {
 		if line.PAN == "" && line.Tax.ThisMonth > 0 {
@@ -443,9 +464,7 @@ func gatherWarnings(cfg Config, run RunResult) []string {
 	}
 	if len(missingPAN) > 0 {
 		out = append(out, fmt.Sprintf("Tax is being deducted from %s but no permanent account "+
-			"number is on the register for them. Section 206AA of the Income-tax Act, 1961 requires "+
-			"a higher rate where the deductee has not furnished one, and this tool has not applied "+
-			"any higher rate.", strings.Join(missingPAN, ", ")))
+			"number is on the register for them. %s", strings.Join(missingPAN, ", "), law.missingPAN()))
 	}
 	if len(missingUAN) > 0 {
 		out = append(out, fmt.Sprintf("No universal account number for %s, who are contributing to "+
@@ -464,8 +483,63 @@ func gatherWarnings(cfg Config, run RunResult) []string {
 		out = append(out, "No insurance employer code is set.")
 	}
 	if run.Establishment.TAN == "" && run.Totals.TDS > 0 {
-		out = append(out, "Tax is being deducted but no tax deduction account number is set. "+
-			"Section 203A of the Income-tax Act, 1961 requires a deductor to quote one.")
+		out = append(out, fmt.Sprintf("Tax is being deducted but no tax deduction account number is set. "+
+			"Section %s of the %s requires a deductor to quote one.", law.TAN, law.Act))
+	}
+	return out
+}
+
+// lawWarnings are the things a change in the law asks the employer to look at
+// in this month: a rate file it has overtaken, staff who have to be taken into
+// a scheme, and allowances nobody has sorted into wages and not wages.
+func (r *Register) lawWarnings(cfg Config, m Month) []string {
+	out := []string{}
+	afterRise := !m.Last().Before(NewEPFCeilingFrom)
+	if cfg.EPF.Enabled && cfg.EPF.ceilingsOutdated() && afterRise {
+		at := cfg.EPF.CeilingsOn(m.Last())
+		out = append(out, fmt.Sprintf("Your rate file has provident fund, pension and insurance ceilings of "+
+			"%s, %s and %s for this month. The notified ceiling is %s from %s. Contributions here are worked "+
+			"out on your file's figures. Take the current ones with the button at the top of the page before you post.",
+			at.WageCeiling, at.PensionWageCeiling, at.EDLIWageCeiling, newEPFCeiling, NewEPFCeilingFrom))
+	}
+	if m == UniformWagesFrom.MonthOf() {
+		out = append(out, "The new definition of wages began on 21 November 2025, inside this month. This tool "+
+			"runs the whole of November 2025 on the old rules and starts the new definition with December. "+
+			"Where allowances are more than half of somebody's pay, ask your provident fund office about the "+
+			"last ten days.")
+	}
+	notFund, notPension, unsorted := []string{}, []string{}, []string{}
+	for _, e := range r.Employees {
+		if !e.OnPayrollIn(m) {
+			continue
+		}
+		wages := e.Pay.StatutoryWages(m)
+		if afterRise && wages > oldEPFCeiling && wages <= newEPFCeiling {
+			if !e.EPFMember {
+				notFund = append(notFund, e.Code)
+			} else if !e.EPSMember {
+				notPension = append(notPension, e.Code)
+			}
+		}
+		if uniformWages(m) && e.Pay.OtherAllowances > 0 && e.Pay.OtherAllowancesAsWages == nil {
+			unsorted = append(unsorted, e.Code)
+		}
+	}
+	if len(notFund) > 0 && cfg.EPF.Enabled && r.Establishment.PFCode != "" {
+		out = append(out, fmt.Sprintf("%s: not in the provident fund, on wages between %s and %s. From %s staff "+
+			"up to the new ceiling have to be members of the fund, the pension scheme and the insurance scheme. "+
+			"Tick them in under Staff, with that date, or the date they joined if later.",
+			strings.Join(notFund, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom))
+	}
+	if len(notPension) > 0 && cfg.EPF.Enabled {
+		out = append(out, fmt.Sprintf("%s: in the provident fund but not in the pension scheme, on wages between "+
+			"%s and %s. From %s they have to be in the pension scheme too, unless they are 58 or older.",
+			strings.Join(notPension, ", "), oldEPFCeiling, newEPFCeiling, NewEPFCeilingFrom))
+	}
+	if len(unsorted) > 0 && (cfg.EPF.Enabled || cfg.ESI.Enabled) {
+		out = append(out, fmt.Sprintf("%s: nobody has said how much of the other allowances counts as wages, so "+
+			"none of it has been counted. A special allowance counts; conveyance, commission and expenses of the "+
+			"job do not. Fill in the figure under Staff, or 0 if none of it counts.", strings.Join(unsorted, ", ")))
 	}
 	return out
 }

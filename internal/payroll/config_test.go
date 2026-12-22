@@ -2,6 +2,7 @@ package payroll
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -197,15 +198,15 @@ func TestConfigSurvivesAJSONRoundTrip(t *testing.T) {
 	if err := back.Validate(); err != nil {
 		t.Fatalf("the config does not validate after a round trip: %v", err)
 	}
-	if back.EPF != cfg.EPF || back.ESI != cfg.ESI {
+	if !reflect.DeepEqual(back.EPF, cfg.EPF) || back.ESI != cfg.ESI {
 		t.Error("the provident fund or insurance block changed in the round trip")
 	}
 	if len(back.TDS.Regimes) != len(cfg.TDS.Regimes) || len(back.PT.Schedules) != len(cfg.PT.Schedules) {
 		t.Error("a regime or a schedule was lost in the round trip")
 	}
 	// The amounts have to survive as paise, not as a float that nearly works.
-	if back.EPF.WageCeiling != Rupees(15000) {
-		t.Errorf("the wage ceiling came back as %s", back.EPF.WageCeiling)
+	if back.EPF.WageCeiling != Rupees(15000) || back.EPF.CeilingsFrom[0].WageCeiling != Rupees(25000) {
+		t.Errorf("the wage ceilings came back as %s and %+v", back.EPF.WageCeiling, back.EPF.CeilingsFrom)
 	}
 }
 

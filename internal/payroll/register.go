@@ -13,14 +13,14 @@ type Establishment struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
 
-	// PFCode is the establishment code allotted under the Employees'
-	// Provident Funds and Miscellaneous Provisions Act, 1952, and ESICCode the
-	// employer's code number under the Employees' State Insurance Act, 1948.
+	// PFCode is the establishment's provident fund code and ESICCode the
+	// employer's state insurance code. Codes allotted under the Acts of 1952 and
+	// 1948 carry on under the Code on Social Security, 2020.
 	PFCode   string `json:"pfCode"`
 	ESICCode string `json:"esicCode"`
 
 	// TAN is the tax deduction and collection account number, which section
-	// 203A of the Income-tax Act, 1961 requires a deductor to quote. PAN is
+	// 397(1) of the Income-tax Act, 2025 requires a deductor to quote. PAN is
 	// the employer's own permanent account number.
 	TAN string `json:"tan"`
 	PAN string `json:"pan"`
@@ -264,7 +264,7 @@ func (r *Register) NextMonth() Month {
 // ---------- year to date, from the posted months only ----------
 
 // YTD is what one employee has been paid and had deducted so far in a
-// financial year, before a given month. Every figure in the section 192
+// financial year, before a given month. Every figure in the tax
 // projection and the professional tax cap rests on these, and they come only
 // from posted months — a preview of October does not count itself.
 type YTD struct {

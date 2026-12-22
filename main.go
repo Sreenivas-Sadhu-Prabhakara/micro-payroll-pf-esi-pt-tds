@@ -1,7 +1,7 @@
 // Command micro-payroll-pf-esi-pt-tds runs a statutory Indian payroll for a
 // shop with a handful of staff: provident fund, pension and deposit-linked
 // insurance; state insurance; the state's professional tax; and tax deducted
-// at source from salary under section 192. It produces payslips, the
+// at source from salary. It produces payslips, the
 // Electronic Challan-cum-Return input file for the provident fund, and the
 // remittance figures for every scheme.
 //

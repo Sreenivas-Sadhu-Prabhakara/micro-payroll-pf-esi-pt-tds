@@ -55,16 +55,19 @@ func TestAMonthEndToEnd(t *testing.T) {
 		t.Errorf("gross = %s, want 30,000", line.GrossEarned)
 	}
 	if line.PFWagesEarned != Rupees(15000) {
-		t.Errorf("provident fund wages = %s, want 15,000 — house rent allowance is outside "+
-			"section 2(b) basic wages", line.PFWagesEarned)
+		t.Errorf("provident fund wages = %s, want 15,000 — house rent allowance is an "+
+			"excluded item", line.PFWagesEarned)
 	}
 	if line.EPF.EmployeeShare != Rupees(1800) || line.EPF.EmployerPension != Rupees(1250) ||
 		line.EPF.EmployerPF != Rupees(550) || line.EPF.EDLI != Rupees(75) {
 		t.Errorf("fund figures: employee %s, pension %s, fund %s, insurance %s",
 			line.EPF.EmployeeShare, line.EPF.EmployerPension, line.EPF.EmployerPF, line.EPF.EDLI)
 	}
-	if line.ESI.Covered {
-		t.Errorf("a gross of 30,000 was covered for state insurance: %+v", line.ESI)
+	// Exactly half the pay is excluded, so nothing is added back; wages of 15,000
+	// are under the insurance limit although the gross of 30,000 is not.
+	if !line.ESI.Covered || line.ESI.Wages != Rupees(15000) ||
+		line.ESI.EmployeeShare != Rupees(113) || line.ESI.EmployerShare != Rupees(488) {
+		t.Errorf("state insurance on wages of 15,000: %+v, want 113 and 488", line.ESI)
 	}
 	if line.PT.Amount != Rupees(200) {
 		t.Errorf("professional tax = %s, want 200 under the selected example schedule", line.PT.Amount)
@@ -74,15 +77,15 @@ func TestAMonthEndToEnd(t *testing.T) {
 	if line.Tax.ThisMonth != 0 {
 		t.Errorf("tax deducted = %s on a salary of 3,60,000 a year", line.Tax.ThisMonth)
 	}
-	if line.TotalDeductions != Rupees(2000) {
-		t.Errorf("deductions = %s, want 2,000 — 1,800 of fund and 200 of professional tax",
+	if line.TotalDeductions != Rupees(2113) {
+		t.Errorf("deductions = %s, want 2,113 — 1,800 of fund, 113 of insurance and 200 of professional tax",
 			line.TotalDeductions)
 	}
-	if line.NetPay != Rupees(28000) {
-		t.Errorf("net = %s, want 28,000", line.NetPay)
+	if line.NetPay != Rupees(27887) {
+		t.Errorf("net = %s, want 27,887", line.NetPay)
 	}
-	if line.EmployerStatCost != Rupees(1875) {
-		t.Errorf("the employer's statutory cost = %s, want 1,875", line.EmployerStatCost)
+	if line.EmployerStatCost != Rupees(2363) {
+		t.Errorf("the employer's statutory cost = %s, want 2,363", line.EmployerStatCost)
 	}
 	if run.Totals.AdminCharges != Rupees(500) {
 		t.Errorf("administrative charge = %s, want the 500 monthly minimum", run.Totals.AdminCharges)
@@ -108,8 +111,9 @@ func TestStateInsuranceAndTaxInOneRun(t *testing.T) {
 	if !lowLine.ESI.Covered {
 		t.Fatalf("a gross of 12,000 was not covered: %s", lowLine.ESI.Reason)
 	}
-	if lowLine.ESI.EmployeeShare != Rupees(90) || lowLine.ESI.EmployerShare != Rupees(390) {
-		t.Errorf("insurance: employee %s, employer %s — want 90 and 390",
+	// Wages are the 10,000 of basic and dearness allowance, not the 12,000 paid.
+	if lowLine.ESI.EmployeeShare != Rupees(75) || lowLine.ESI.EmployerShare != Rupees(325) {
+		t.Errorf("insurance: employee %s, employer %s — want 75 and 325",
 			lowLine.ESI.EmployeeShare, lowLine.ESI.EmployerShare)
 	}
 	// The fund wage is basic plus dearness allowance: 10,000.
